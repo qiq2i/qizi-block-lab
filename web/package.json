@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "type": "module",
   "description": "棋孜方块工坊（Qizi Block Lab）· Minecraft 结构与方块工具集 Web 版（多页站点 + 浏览器内体素化 Worker）",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

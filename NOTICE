@@ -1,0 +1,43 @@
+NOTICE · 素材与第三方声明
+=========================
+
+本仓库采用分层许可：**自写代码与文档用 MIT（见 LICENSE）**；
+**Minecraft 相关贴图、模型、存档模板与派生数据不在 MIT 范围内**，版权归 Mojang Studios / Microsoft 所有。
+
+一、MIT 覆盖范围（自写代码与文档）
+----------------------------------
+`giant_block/`、`main.py`、`tools/*.py`、`tests/`、`web/src/**/*.ts`、`web/src/**/*.html`（含 `*.en.html` 模板）、
+`web/index.html`、`web/tests/`、`web/package.json`、`web/vite.config.ts`、`.github/`、`docs/`、`README.md`、`AGENTS.md`、
+`dev/*.py`、`dev/win_ui.ps1` 等由本项目作者编写的源代码、构建脚本与文档，采用 MIT License（版权声明见 `LICENSE`）。
+
+二、不在 MIT 范围内的 Minecraft 相关素材与派生数据
+----------------------------------------------------
+下列文件来自本地 Minecraft Java 26.2 资源包 / 基岩版模板，或由其烘焙、派生而来，版权归 Mojang Studios / Microsoft 所有：
+
+- `web/public/data/block-atlas.png`（原版方块贴图图集）
+- `web/public/data/block-models.bin`、`web/src/data/block_models.json`、`web/src/data/block_textures.json`
+- `web/src/data/block_colors.json`、`web/src/data/full_blocks.json`、`web/src/data/java_variants.json`、
+  `web/src/data/ban_blocks.json`、`web/src/data/save_template_files.json`
+- `web/public/examples/*.nbt`（由原版方块状态组合生成的示例结构）
+- `web/public/save-template/**`（基岩版存档模板：`level.dat`、LevelDB 数据库文件等）
+- `tools/data/hardcoded_models.json`、`data/voxels/*.json`（颜色表与索引）、`dev/test_textures/*`
+
+上述素材仅用于本地预览与格式转换；随本仓库分发仅为运行本站所必需，不得作为独立素材包再分发或用于商业用途。
+本项目为独立的非官方工具，与 Mojang Studios / Microsoft / 网易无关；Minecraft 是 Mojang Studios 的商标；
+本仓库不包含 Minecraft 游戏本体、反编译源码、音频或语言文件。若权利人（Mojang Studios / Microsoft）提出要求，
+会立即移除相关文件；此时站点可改为由使用者自备资源包在本地生成（`tools/build_web_data.py`）。
+
+三、英文摘要（English summary）
+-------------------------------
+The source code written for this project is licensed under the MIT License (see LICENSE).
+Minecraft textures, models, data files, example structures and the save template listed above are the property of
+Mojang Studios / Microsoft, are NOT covered by the MIT License, and are included only as far as needed to run this
+unofficial, non-commercial fan tool (local preview and format conversion). They will be removed upon request of the
+rights holder. This project is not affiliated with or endorsed by Mojang Studios / Microsoft / NetEase.
+
+四、第三方依赖（各自遵循其许可证）
+----------------------------------
+- 前端运行时与构建/测试：`three`（MIT）、`fflate`（MIT）、`Vite`（MIT）、`Vitest`（MIT）、`TypeScript`（Apache-2.0）等，
+  完整列表与版本见 `web/package.json` / `web/package-lock.json`。
+- 本地数据生成脚本（可选）：Python `numpy`、`Pillow`、`nbtlib` 等，遵循各自发行包中的许可证。
+素材参考与模型/状态对照来源见 `README.md`「相关项目与定位」与 `docs/STATUS.md`。

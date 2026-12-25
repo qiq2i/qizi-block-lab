@@ -136,6 +136,13 @@ py tools/verify_save.py            # 校验 output/saves/fish1
 
 **声明**：本项目为独立实现，未复用上述项目代码；非官方 Minecraft 产品，与 Mojang Studios / Microsoft / 网易无关，仅用于学习与非商业用途。
 Minecraft 贴图与模型数据版权归 Mojang Studios 所有，仅用于渲染预览；收到权利人通知即移除相关资产。
+**代码采用 MIT License（见 [`LICENSE`](LICENSE)）；Minecraft 相关素材不在 MIT 范围内（见 [`NOTICE`](NOTICE)）。**
+
+## 许可协议
+
+- **代码（MIT）**：`giant_block/`、`main.py`、`tools/*.py`、`tests/`、`web/src/` 下的 TS/HTML、`web/index.html`、`web/tests/`、`.github/`、`docs/`、脚本等自写内容采用 **MIT License**，全文见 [`LICENSE`](LICENSE)。
+- **Minecraft 素材（不在 MIT 范围内）**：`web/public/data/block-atlas.png`、`web/public/data/block-models.bin`、`web/src/data/*.json`（颜色/变体/模型/贴图映射等派生数据）、`web/public/examples/*.nbt`、`web/public/save-template/**`、`tools/data/hardcoded_models.json`、`data/voxels/*.json`、`dev/test_textures/*` 等版权归 Mojang Studios / Microsoft，仅用于本地预览与格式转换、随仓库分发仅为运行本站所必需；详见 [`NOTICE`](NOTICE)，收到权利人通知即移除。
+- **第三方依赖**：`three`、`fflate`、`Vite`、`Vitest`（MIT），`TypeScript`（Apache-2.0）等，见 `web/package.json` 与各自许可证。
 
 ## 外部参考
 

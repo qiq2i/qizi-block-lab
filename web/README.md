@@ -4,6 +4,8 @@ Minecraft 结构与方块工具集（TypeScript + Vite + Three.js）。当前站
 顶栏品牌为「棋孜方块工坊（Qizi Block Lab）」。当前工具页是「巨大化方块解析器」；后续工具（结构互转、模型查看器、存档检查器）
 仍作为独立页面加入 `src/pages/` 与 `src/site/main.ts` 路由表（**首页暂不展示规划中的工具卡片**，模板保留在 `home/index.html` 注释中）。
 
+许可：自写代码 **MIT**（根目录 `LICENSE`）；Minecraft 贴图/模型/存档模板/示例等素材不在 MIT 范围内，见根目录 `NOTICE`。
+
 ```
 #/                     首页（站点入口、工具索引；仅展示可用工具）
 #/tools/giantizer      巨大化方块解析器（懒加载分包，keepAlive 保留状态）
