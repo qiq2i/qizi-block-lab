@@ -21,6 +21,9 @@ Python 参考实现已完成：Java 26.2 方块体素化、体素→方块结构
 输出支持基岩 `.mcworld` 与 **Java 26.3 `.zip` 存档**（Anvil 区域 + 26.1+ 目录 + level.dat/world_gen_settings）；
 Java 结构 `.nbt` 与 Java 世界均为 **Java 26.3 格式**（DataVersion 5023、palette `id`/`properties`；旧 `Name`/`Properties` 结构仍可读）；
 基岩存档 WAL 末尾追加删除模板玩家数据 `~local_player`（mcdk 实测修复出生位置）；单测 `cd web && npm test`（117 项），说明见 `web/README.md`。
+**已部署（2026-12-25）**：GitHub 公开仓库 `qiq2i/qizi-block-lab`（`main`）→ GitHub Pages
+**https://qiq2i.github.io/qizi-block-lab/**；`.github/workflows/deploy-pages.yml` 在 push `web/**` 时用 Node 22 `npm ci && npm run build` 构建 `web/dist` 并 `deploy-pages`（CI 不跑 `npm test`：测试依赖本机 Python 与 `../26.2`）。本机推送：`git -c http.proxy=http://127.0.0.1:7897 push`（GCM 凭据已用 `git credential-manager github login --browser` 刷新；默认 env 代理 51468 连不上 github.com；WorkBuddy GitHub 连接器只能读、不能建仓）。
+
 **多页站点与纯静态部署（2026-12-25）**：`web/index.html` 为站点壳「棋孜方块工坊 Qizi Block Lab」（语言默认中文 / English：`src/site/{i18n,en}.ts` + 各页 `*.en.html`，`localStorage blocklab-lang`；首页规划中工具卡片已注释隐藏），Hash 路由 `#/` 首页、`#/tools/giantizer`（巨大化工具页，`pages/giantizer/`，keepAlive 保留状态）、`#/help` 帮助、其余 404；
 按页懒加载（工具页 1.62MB 独立分包，首页不加载 Three.js），支持浅色/深色主题；处理中可取消；**运行时不依赖 `/api/*` 或 Python 中间件**。
 
