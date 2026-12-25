@@ -1,0 +1,175 @@
+<main class="container page-container home-page">
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero-copy">
+      <p class="eyebrow">Minecraft 结构与方块工具集</p>
+      <h1 id="home-title">把 Minecraft 的方块与结构，<br />变成随手可用的工具。</h1>
+      <p class="home-lead">
+        输入方块 ID 或结构文件，在浏览器里完成体素化、最近色匹配与三维预览，再导出结构文件或游戏存档。
+        所有计算都在本地进行，文件不会上传。
+      </p>
+      <div class="home-actions">
+        <a class="btn primary big" href="#/tools/giantizer">打开巨大化方块解析器</a>
+        <a class="btn big" href="#/help">查看使用说明</a>
+      </div>
+      <dl class="home-facts">
+        <div>
+          <dt>1189</dt>
+          <dd>可见方块真实模型</dd>
+        </div>
+        <div>
+          <dt>88</dt>
+          <dd>原版硬编码方块</dd>
+        </div>
+        <div>
+          <dt>861</dt>
+          <dd>硬编码状态体素化</dd>
+        </div>
+        <div>
+          <dt>0</dt>
+          <dd>文件上传 / 服务端依赖</dd>
+        </div>
+      </dl>
+    </div>
+
+    <aside class="home-hero-card" aria-label="处理流程概览">
+      <h2>一次处理会发生什么</h2>
+      <ol class="home-flow">
+        <li>
+          <span class="home-flow-num">1</span>
+          <div>
+            <strong>输入</strong>
+            <p>方块 ID（含状态）或基岩 <code>.mcstructure</code> / Java <code>.nbt</code> 结构文件。</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-flow-num">2</span>
+          <div>
+            <strong>统一 IR</strong>
+            <p>以 Java 命名为准的规范方块状态 + 结构网格，抹平基岩与 Java 的状态差异。</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-flow-num">3</span>
+          <div>
+            <strong>体素化 · 最近色匹配</strong>
+            <p>每个方块展开为 16³ RGB 体素，按颜色距离匹配为完整方块；全部在 Worker 中计算。</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-flow-num">4</span>
+          <div>
+            <strong>预览与导出</strong>
+            <p>三种三维视图核对结果，再导出巨型结构文件或基岩 / Java 世界存档。</p>
+          </div>
+        </li>
+      </ol>
+    </aside>
+  </section>
+
+  <section class="home-section" aria-labelledby="home-tools-title">
+    <div class="home-section-head">
+      <h2 id="home-tools-title">工具</h2>
+      <p>每个工具是独立页面，按需加载、互不拖慢。</p>
+    </div>
+    <div class="tool-grid">
+      <a class="tool-card is-active" href="#/tools/giantizer">
+        <div class="tool-card-top">
+          <span class="tool-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+              <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+              <path d="M7.5 7.5h2v2h-2zM16.5 16.5h2v2h-2z" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="tool-card-badge is-ready">可用</span>
+        </div>
+        <h3>巨大化方块解析器</h3>
+        <p class="tool-card-desc">
+          把方块或结构文件的每个方块巨型化为 16³ 完整方块：真实模型预览、最近色方块匹配、结构文件与游戏存档导出。
+        </p>
+        <ul class="tool-tags">
+          <li>基岩 .mcstructure</li>
+          <li>Java .nbt</li>
+          <li>基岩 .mcworld</li>
+          <li>Java 26.3 存档</li>
+        </ul>
+        <span class="tool-card-cta">打开工具 →</span>
+      </a>
+
+      <!--
+        规划中的工具暂不在首页展示（结构格式互转 / 方块模型查看器 / 存档检查器），上线后再启用；
+        .tool-card.is-planned 等样式仍保留在 site.css 中。
+      <article class="tool-card is-planned" aria-disabled="true">
+        <div class="tool-card-top">
+          <span class="tool-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h11M4 12h7M4 17h9" />
+              <path d="m15 14 3 3 3-3M18 9v8" />
+            </svg>
+          </span>
+          <span class="tool-card-badge">规划中</span>
+        </div>
+        <h3>结构格式互转</h3>
+        <p class="tool-card-desc">基岩 .mcstructure 与 Java .nbt 之间直接互转，支持批量处理与尺寸、方块状态校验。</p>
+        <ul class="tool-tags">
+          <li>.mcstructure ↔ .nbt</li>
+          <li>批量转换</li>
+        </ul>
+        <span class="tool-card-cta is-muted">路线图</span>
+      </article>
+
+      <article class="tool-card is-planned" aria-disabled="true">
+        <div class="tool-card-top">
+          <span class="tool-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+              <path d="M12 3 4 7.5v9L12 21l8-4.5v-9Z" />
+              <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+            </svg>
+          </span>
+          <span class="tool-card-badge">规划中</span>
+        </div>
+        <h3>方块模型查看器</h3>
+        <p class="tool-card-desc">按方块与状态浏览真实模型、贴图图集与 16³ 体素化结果，核对特殊形状方块的外观。</p>
+        <ul class="tool-tags">
+          <li>模型几何</li>
+          <li>贴图与变体</li>
+        </ul>
+        <span class="tool-card-cta is-muted">路线图</span>
+      </article>
+
+      <article class="tool-card is-planned" aria-disabled="true">
+        <div class="tool-card-top">
+          <span class="tool-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z" />
+              <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+            </svg>
+          </span>
+          <span class="tool-card-badge">规划中</span>
+        </div>
+        <h3>存档检查器</h3>
+        <p class="tool-card-desc">查看基岩 LevelDB 与 Java Anvil 存档的区块、方块分布和结构尺寸，辅助排查导出结果。</p>
+        <ul class="tool-tags">
+          <li>Anvil / LevelDB</li>
+          <li>区块统计</li>
+        </ul>
+        <span class="tool-card-cta is-muted">路线图</span>
+      </article>
+      -->
+    </div>
+  </section>
+
+  <section class="home-section home-notes" aria-label="设计原则">
+    <div class="home-note">
+      <h3>本地优先</h3>
+      <p>解析、体素化、颜色匹配、预览与存档打包都在浏览器内完成，不需要把结构文件上传到服务器。</p>
+    </div>
+    <div class="home-note">
+      <h3>以 Java 命名为准</h3>
+      <p>统一 IR 使用 Java 方块 ID 与属性；基岩版的旧名称、数据值与状态差异在适配层集中处理。</p>
+    </div>
+    <div class="home-note">
+      <h3>真实模型预览</h3>
+      <p>源结构直接渲染原版方块模型与贴图（含 88 个硬编码方块），不是简单的立方体占位。</p>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,8 @@
+# 统一使用 LF，避免 Windows 检出时把文本转成 CRLF
+* text=auto eol=lf
+
+# 基岩存档模板（LevelDB 数据库文件）与二进制数据保持原样，禁止换行转换
+web/public/save-template/** -text
+web/public/data/*.bin -text
+web/public/examples/*.nbt -text
+*.png binary

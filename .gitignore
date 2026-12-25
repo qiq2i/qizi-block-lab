@@ -1,0 +1,26 @@
+# 生成产物 / 本地依赖（体积大，可按需重新生成）
+/output/
+/web/node_modules/
+/web/dist/
+/web/.cache/
+/web/.vite/
+*.tsbuildinfo
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# WorkBuddy / CodeBuddy 本地会话与项目记忆（个人环境，不进公开仓库）
+.workbuddy/
+.codebuddy/
+
+# 编辑器 / 系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本地环境变量
+.env
+.env.*

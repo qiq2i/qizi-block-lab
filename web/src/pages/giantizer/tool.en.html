@@ -1,0 +1,508 @@
+<header class="tool-header">
+  <div class="tool-head-main">
+    <h1>Giant Block Analyzer</h1>
+    <p>Block ID / structure file → Unified IR → 16³ voxelization &amp; matching → structure files / Bedrock &amp; Java saves</p>
+  </div>
+  <div class="header-stats">
+    <span class="chip-stat">Color candidates <strong id="stat-candidates">–</strong></span>
+    <span class="chip-stat">Banned <strong id="stat-banned">–</strong></span>
+    <span class="chip-stat">Java variants <strong id="stat-variants">–</strong></span>
+    <span class="chip-stat">Runs in your browser</span>
+  </div>
+</header>
+
+  <main class="container">
+    <!-- ============ Input card ============ -->
+    <section class="card hero-card">
+      <div class="flow-steps" aria-label="Pipeline">
+        <span class="flow-step active" id="flow-input"><b>1</b>Input</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step" id="flow-ir"><b>2</b>Unified IR</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step" id="flow-voxel"><b>3</b>Voxelize · nearest color</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step" id="flow-output"><b>4</b>Structure file / world save</span>
+      </div>
+
+      <div class="input-head">
+        <div>
+          <h2>Choose input</h2>
+          <p class="hero-sub">
+            Enter a single block ID or a Bedrock / Java structure file. After converting to the unified IR, each block is
+            voxelized into 16³ RGB voxels and matched to full blocks by nearest color; then export structure files or
+            Bedrock / Java saves.
+          </p>
+        </div>
+        <div class="segmented" id="input-mode" role="tablist" aria-label="Input type">
+          <button class="seg active" type="button" data-mode="id" role="tab" aria-selected="true">
+            Block ID
+          </button>
+          <button class="seg" type="button" data-mode="structure" role="tab" aria-selected="false">
+            Structure file
+          </button>
+        </div>
+      </div>
+
+      <div id="input-id" class="input-pane active">
+        <div class="id-row">
+          <div class="segmented" id="id-edition" role="group" aria-label="Block ID edition">
+            <button class="seg active" type="button" data-value="java">Java</button>
+            <button class="seg" type="button" data-value="bedrock">Bedrock</button>
+          </div>
+          <input
+            id="id-input"
+            class="text-input mono"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="minecraft:oak_stairs[facing=east,half=bottom,shape=straight]"
+          />
+        </div>
+        <div class="examples">
+          <span>Examples</span>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:oak_stairs[facing=east,half=bottom,shape=straight]"
+          >
+            oak_stairs with state
+          </button>
+          <button class="chip" type="button" data-edition="java" data-value="minecraft:bricks">
+            bricks
+          </button>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:grass_block[snowy=false]"
+          >
+            grass_block
+          </button>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:chest[facing=east]"
+          >
+            chest (entity texture)
+          </button>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:tuff_brick_wall[east=low,north=low,south=none,up=true,west=low]"
+          >
+            tuff_brick_wall
+          </button>
+          <button class="chip" type="button" data-edition="bedrock" data-value="brick_block">
+            Bedrock brick_block
+          </button>
+          <button class="chip" type="button" data-edition="bedrock" data-value="wooden_door">
+            Bedrock wooden_door
+          </button>
+        </div>
+      </div>
+
+      <div id="input-structure" class="input-pane">
+        <div id="structure-drop" class="dropzone compact" tabindex="0" role="button" aria-label="Choose or drop a structure file">
+          <div class="dropzone-icon" aria-hidden="true">⇪</div>
+          <div class="dropzone-text">
+            <p><strong>Click to choose</strong> or drop a structure file</p>
+            <p class="hint">Supports Bedrock .mcstructure (little-endian NBT) and Java .nbt (gzip big-endian NBT)</p>
+          </div>
+          <select id="structure-edition" class="select format-select" aria-label="Structure file format">
+            <option value="auto">Detect format</option>
+            <option value="bedrock">Bedrock .mcstructure</option>
+            <option value="java">Java .nbt</option>
+          </select>
+          <input id="structure-file" type="file" accept=".mcstructure,.nbt" hidden />
+        </div>
+        <div class="examples">
+          <span>Sample files</span>
+          <span class="hint"
+            >Sample files from the project reference folder: fish1, jxfk_ck1, jvfk_ys (.mcstructure)</span
+          >
+        </div>
+      </div>
+
+      <div class="run-row">
+        <button id="run-btn" class="btn primary big" type="button">Voxelize &amp; generate</button>
+        <span class="hint" id="run-hint">Voxelization and color matching both run in your browser (Web Worker); the first run loads about 5 MB of model data. No local Python service is needed.</span>
+      </div>
+
+      <!-- ============ Input examples: folds inside the input card ============ -->
+      <div class="input-examples" id="examples-card" aria-label="Input examples">
+        <div class="example-fold" id="examples-hardcoded">
+          <button
+            class="example-fold-toggle"
+            type="button"
+            data-fold-toggle="examples-hardcoded-body"
+            aria-expanded="false"
+            aria-controls="examples-hardcoded-body"
+          >
+            <span class="example-fold-text">
+              <strong>Vanilla hardcoded block examples</strong>
+              <small>Chests / shulker boxes / banners / heads / copper golem statues / pots · portals · fluids · 6 sets</small>
+            </span>
+            <span class="example-fold-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="example-fold-body" id="examples-hardcoded-body" hidden>
+            <p class="hint">
+              Blocks that have no model JSON in the resource pack and are rendered by vanilla block entities; clicking loads
+              the bundled structure, and once processed the view switches to the “Source structure” preview (voxelized by
+              state index <code>state_N</code>).
+            </p>
+        <div class="example-groups">
+          <div class="example-group">
+            <span class="example-group-label">Chests</span>
+            <button class="chip" type="button" data-example="hardcoded_chests">Single / double chest · ender chest · copper chest</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">Shulker boxes</span>
+            <button class="chip" type="button" data-example="hardcoded_shulker_boxes">6 facings + 6 colors</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">Banners</span>
+            <button class="chip" type="button" data-example="hardcoded_banners">4 standing directions + multi-color + 4 wall directions</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">Heads</span>
+            <button class="chip" type="button" data-example="hardcoded_heads">7 floor heads + 7 wall heads</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">Copper golem statues</span>
+            <button class="chip" type="button" data-example="hardcoded_golem_statues">4 poses + 4 oxidation / waxed variants</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">Other</span>
+            <button class="chip" type="button" data-example="hardcoded_misc">Decorated pot · conduit · end portal / gateway · water / lava</button>
+          </div>
+        </div>
+          </div>
+        </div>
+
+        <div class="example-fold" id="examples-states">
+          <button
+            class="example-fold-toggle"
+            type="button"
+            data-fold-toggle="examples-states-body"
+            aria-expanded="false"
+            aria-controls="examples-states-body"
+          >
+            <span class="example-fold-text">
+              <strong>More examples: all blocks and state variants</strong>
+              <small>All 1189 visible block types · same block with different aux (doors / trapdoors / stairs / fences &amp; walls / axes / beds / crops &amp; redstone)</small>
+            </span>
+            <span class="example-fold-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="example-fold-body" id="examples-states-body" hidden>
+            <p class="hint">
+              States such as facing, open/closed, half, connections and growth stage (Bedrock aux / Java state properties)
+              change the model and voxels. The all-blocks example picks one valid variant per visible block type (a large
+              example; processing and preview are slower).
+            </p>
+            <div class="example-groups">
+              <div class="example-group">
+                <span class="example-group-label">All blocks</span>
+                <button class="chip" type="button" data-example="all_visible_blocks" title="All 1189 visible block types; processing and preview are slow">
+                  All visible blocks (1189 types · large)
+                </button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Doors</span>
+                <button class="chip" type="button" data-example="state_doors">4 facings × open/closed × hinge (with upper/lower half)</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Trapdoors</span>
+                <button class="chip" type="button" data-example="state_trapdoors">facing × open/closed × half (with floor)</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Stairs</span>
+                <button class="chip" type="button" data-example="state_stairs">4 facings × half × 5 shapes</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Fences / walls</span>
+                <button class="chip" type="button" data-example="state_connections">16 fence connections + 8 wall connections</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Axis blocks</span>
+                <button class="chip" type="button" data-example="state_axes">log / hay bale / quartz pillar / basalt axis=x/y/z</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Beds</span>
+                <button class="chip" type="button" data-example="state_beds">16 colors × head / foot (facing south)</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">Crops / redstone</span>
+                <button class="chip" type="button" data-example="state_growth_redstone">wheat &amp; carrots 8 stages + composter + redstone wire connections</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="input-error" class="alert error" hidden></div>
+
+      <div id="processing" class="processing" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="processing-body">
+          <div id="processing-text" class="processing-text">Working…</div>
+          <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+        </div>
+        <button id="cancel-btn" class="btn small ghost" type="button">Cancel</button>
+      </div>
+    </section>
+
+    <!-- ============ Match settings: banned blocks ============ -->
+    <section class="card settings-card" id="settings-card" aria-labelledby="settings-title">
+      <div class="card-head settings-head">
+        <div>
+          <h2 id="settings-title">Match settings · banned blocks</h2>
+          <p class="hint settings-summary" id="ban-summary-text">– blocks banned · – candidates left</p>
+        </div>
+        <div class="settings-head-actions">
+          <span class="ban-badge" id="ban-count-badge" title="Number of blocks currently banned">–</span>
+          <button
+            id="ban-toggle"
+            class="btn small ghost"
+            type="button"
+            aria-expanded="false"
+            aria-controls="ban-body"
+          >
+            Settings ▾
+          </button>
+        </div>
+      </div>
+      <div id="ban-body" class="ban-body" hidden>
+        <p class="hint ban-intro">
+          Banned blocks never appear as nearest-color candidates (the default list matches <code>ban_blocks.json</code>,
+          <strong id="ban-default-count">–</strong> entries). After you add or upload IDs, the current input is re-matched immediately.
+        </p>
+        <div class="ban-input-row">
+          <textarea
+            id="ban-input"
+            class="text-input mono ban-textarea"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="One ID per line or comma-separated, e.g.:&#10;minecraft:oak_planks, sand&#10;Bedrock / NetEase legacy names (e.g. brick_block) also work"
+          ></textarea>
+          <div class="ban-input-actions">
+            <button id="ban-add-btn" class="btn small primary" type="button">Add to banned</button>
+            <button id="ban-upload-btn" class="btn small" type="button">Upload JSON…</button>
+            <input id="ban-file" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+        <div class="ban-meta-row">
+          <span class="hint">
+            JSON accepts the same string array as <code>ban_blocks.json</code>, or <code>{"ban_blocks": [...]}</code>; press
+            Ctrl+Enter to add quickly.
+          </span>
+          <div class="ban-meta-actions">
+            <button id="ban-reset-btn" class="btn small ghost" type="button">Restore defaults</button>
+            <button id="ban-clear-btn" class="btn small ghost" type="button">Clear all bans</button>
+          </div>
+        </div>
+        <div id="ban-error" class="alert error" hidden></div>
+        <div class="ban-chips-head">
+          <span>Currently banned</span>
+          <input
+            id="ban-chip-filter"
+            class="text-input search ban-chip-filter"
+            type="search"
+            placeholder="Filter banned blocks…"
+            autocomplete="off"
+          />
+        </div>
+        <div id="ban-chips" class="ban-chips" role="list" aria-label="Currently banned blocks"></div>
+        <p class="hint" id="ban-empty-hint" hidden>No blocks are banned; every full block takes part in color matching.</p>
+      </div>
+    </section>
+
+    <!-- ============ Results ============ -->
+    <section id="result-area" class="result-area" hidden>
+      <div class="split-layout">
+        <div class="left-column">
+          <section class="card step-card" id="card-ir">
+            <div class="card-head">
+              <h2><span class="step-num">1</span>Unified IR</h2>
+              <span id="ir-badge" class="file-badge" hidden></span>
+            </div>
+            <div id="ir-content" hidden>
+              <div class="summary-grid cols-2">
+                <div class="stat">
+                  <div class="stat-label">Source size (x × y × z)</div>
+                  <div class="stat-value" id="ir-size">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Non-air blocks</div>
+                  <div class="stat-value" id="ir-voxels">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Palette entries</div>
+                  <div class="stat-value" id="ir-kinds">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Structure volume (source cells)</div>
+                  <div class="stat-value" id="ir-volume">–</div>
+                </div>
+              </div>
+              <div id="ir-canonical-wrap" class="canonical-wrap" hidden>
+                <div class="result-label">Canonical IR text (Java names, properties in alphabetical order)</div>
+                <code id="ir-canonical" class="code-block accent"></code>
+              </div>
+              <div class="palette-head">
+                <h3>Source palette (canonical IR text)</h3>
+                <input
+                  id="ir-filter"
+                  class="text-input search"
+                  type="search"
+                  placeholder="Filter blocks…"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="table-wrap short">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>IR block</th>
+                      <th class="num">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ir-palette-body"></tbody>
+                </table>
+              </div>
+              <p class="hint" id="ir-palette-note"></p>
+            </div>
+          </section>
+
+          <section class="card step-card" id="card-voxel">
+            <div class="card-head">
+              <h2><span class="step-num">2</span>Voxelization &amp; nearest-color matching</h2>
+            </div>
+            <div id="voxel-content" hidden>
+              <div class="summary-grid cols-2">
+                <div class="stat">
+                  <div class="stat-label">Unique block models (voxel data)</div>
+                  <div class="stat-value" id="voxel-models">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Non-empty voxels = non-air giant blocks</div>
+                  <div class="stat-value" id="voxel-occupied">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Size after giantizing</div>
+                  <div class="stat-value" id="voxel-giant-size">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Matched block types</div>
+                  <div class="stat-value" id="voxel-kinds">–</div>
+                </div>
+              </div>
+              <div id="fallback-wrap" class="alert warn" hidden></div>
+              <div class="palette-head">
+                <h3>Giant structure block composition</h3>
+                <input
+                  id="matched-filter"
+                  class="text-input search"
+                  type="search"
+                  placeholder="Filter blocks…"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="table-wrap short">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Block (Java name / Bedrock output name)</th>
+                      <th class="num">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody id="matched-body"></tbody>
+                </table>
+              </div>
+              <p class="hint" id="matched-note"></p>
+            </div>
+          </section>
+
+          <section class="card step-card" id="card-output">
+            <div class="card-head">
+              <h2><span class="step-num">3</span>Output</h2>
+            </div>
+            <div id="output-content" hidden>
+              <div class="output-options" role="radiogroup" aria-label="Output type">
+                <button class="option-card active" type="button" data-output="mcstructure" role="radio">
+                  <span class="option-title">Bedrock structure file</span>
+                  <span class="option-desc">.mcstructure (Bedrock structure block limit 64×384×64)</span>
+                  <span class="option-meta" id="opt-meta-mcstructure"></span>
+                  <span class="option-warning" id="opt-warning-mcstructure" hidden></span>
+                </button>
+                <button class="option-card" type="button" data-output="nbt" role="radio">
+                  <span class="option-title">Java structure file</span>
+                  <span class="option-desc">.nbt (Java structure block limit 48×48×48)</span>
+                  <span class="option-meta" id="opt-meta-nbt"></span>
+                  <span class="option-warning" id="opt-warning-nbt" hidden></span>
+                </button>
+                <button class="option-card" type="button" data-output="mcworld" role="radio">
+                  <span class="option-title">Bedrock world save</span>
+                  <span class="option-desc">.mcworld (LevelDB world, ready to import)</span>
+                  <span class="option-meta" id="opt-meta-mcworld"></span>
+                  <span class="option-warning" id="opt-warning-mcworld" hidden></span>
+                </button>
+                <button class="option-card" type="button" data-output="javaworld" role="radio">
+                  <span class="option-title">Java world save</span>
+                  <span class="option-desc">.zip (Java 26.3 Anvil world, unzip into saves)</span>
+                  <span class="option-meta" id="opt-meta-javaworld"></span>
+                  <span class="option-warning" id="opt-warning-javaworld" hidden></span>
+                </button>
+              </div>
+              <div id="output-warning" class="alert warn" hidden></div>
+              <div class="output-fields">
+                <label class="field-label" for="output-name"
+                  >Output name (file name; the save world is named “Giant + name”)</label
+                >
+                <input id="output-name" class="text-input mono" type="text" autocomplete="off" />
+              </div>
+              <div class="actions">
+                <button id="download-btn" class="btn primary big" type="button">Generate &amp; download</button>
+              </div>
+              <div id="output-progress-wrap" class="progress thin" hidden>
+                <div id="output-progress-bar" class="progress-bar"></div>
+              </div>
+              <div id="output-msg" class="alert" hidden></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ============ 3D preview ============ -->
+        <section class="card viewer-card" id="viewer-card">
+          <div class="card-head viewer-head">
+            <div>
+              <h2>3D preview</h2>
+              <p class="hint">Three.js rendering · Source structures use real Minecraft block models (doors, trapdoors, plants, stairs and more); matched blocks use textured cubes; large structures are sampled by default and “Show all” renders everything</p>
+            </div>
+            <div class="segmented view-modes" id="view-mode" role="group" aria-label="3D view mode">
+              <button class="seg active" type="button" data-view="voxel">Voxels RGB</button>
+              <button class="seg" type="button" data-view="matched">Matched blocks</button>
+              <button class="seg" type="button" data-view="source">Source structure</button>
+            </div>
+          </div>
+          <div class="viewer-stage">
+            <div id="viewer" class="viewer-canvas"></div>
+            <div id="viewer-hint" class="viewer-empty">Enter a block ID or a structure file to see the 3D voxelization result here</div>
+            <div id="viewer-legend" class="viewer-legend" hidden></div>
+          </div>
+          <div class="viewer-toolbar">
+            <div class="viewer-info" id="viewer-info">—</div>
+            <div class="viewer-actions">
+              <button id="full-preview-btn" class="btn small" type="button" hidden>Show all</button>
+              <label class="checkbox"><input type="checkbox" id="auto-rotate" /> Auto-rotate</label>
+              <button id="reset-view" class="btn small ghost" type="button">Reset view</button>
+            </div>
+          </div>
+          <p class="viewer-tips">Drag to rotate · scroll to zoom · right-drag to pan · Source structures render real shapes from blockstate / model JSON (special entity blocks fall back to textured cubes); large matched-block sets are sampled by default — click “Show all” to render every block (may stutter)</p>
+        </section>
+      </div>
+    </section>
+  </main>

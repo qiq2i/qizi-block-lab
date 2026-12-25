@@ -1,0 +1,114 @@
+<main class="container page-container home-page">
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero-copy">
+      <p class="eyebrow">Minecraft structure &amp; block toolkit</p>
+      <h1 id="home-title">Turn Minecraft blocks and structures<br />into handy tools.</h1>
+      <p class="home-lead">
+        Enter a block ID or a structure file to voxelize, nearest-color match and preview in 3D right in your browser,
+        then export structure files or world saves. Everything runs locally; files are never uploaded.
+      </p>
+      <div class="home-actions">
+        <a class="btn primary big" href="#/tools/giantizer">Open Giant Block Analyzer</a>
+        <a class="btn big" href="#/help">View the guide</a>
+      </div>
+      <dl class="home-facts">
+        <div>
+          <dt>1189</dt>
+          <dd>Visible block models</dd>
+        </div>
+        <div>
+          <dt>88</dt>
+          <dd>Hardcoded vanilla blocks</dd>
+        </div>
+        <div>
+          <dt>861</dt>
+          <dd>Hardcoded states voxelized</dd>
+        </div>
+        <div>
+          <dt>0</dt>
+          <dd>File uploads / server dependency</dd>
+        </div>
+      </dl>
+    </div>
+
+    <aside class="home-hero-card" aria-label="Pipeline overview">
+      <h2>What happens in one run</h2>
+      <ol class="home-flow">
+        <li>
+          <span class="home-flow-num">1</span>
+          <div>
+            <strong>Input</strong>
+            <p>A block ID (with states) or a Bedrock <code>.mcstructure</code> / Java <code>.nbt</code> structure file.</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-flow-num">2</span>
+          <div>
+            <strong>Unified IR</strong>
+            <p>Canonical block states keyed by Java names plus a structure grid, smoothing over Bedrock/Java state differences.</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-flow-num">3</span>
+          <div>
+            <strong>Voxelize · nearest-color match</strong>
+            <p>Each block expands into 16³ RGB voxels and is matched to full blocks by color distance; all computed in a Worker.</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-flow-num">4</span>
+          <div>
+            <strong>Preview &amp; export</strong>
+            <p>Check the result in three 3D views, then export giant structure files or Bedrock / Java world saves.</p>
+          </div>
+        </li>
+      </ol>
+    </aside>
+  </section>
+
+  <section class="home-section" aria-labelledby="home-tools-title">
+    <div class="home-section-head">
+      <h2 id="home-tools-title">Tools</h2>
+      <p>Each tool is its own page, loaded on demand so they never slow each other down.</p>
+    </div>
+    <div class="tool-grid">
+      <a class="tool-card is-active" href="#/tools/giantizer">
+        <div class="tool-card-top">
+          <span class="tool-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+              <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+              <path d="M7.5 7.5h2v2h-2zM16.5 16.5h2v2h-2z" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="tool-card-badge is-ready">Available</span>
+        </div>
+        <h3>Giant Block Analyzer</h3>
+        <p class="tool-card-desc">
+          Turn every block in a block ID or structure file into a 16³ giant block: real-model preview, nearest-color block matching, structure files and world saves.
+        </p>
+        <ul class="tool-tags">
+          <li>Bedrock .mcstructure</li>
+          <li>Java .nbt</li>
+          <li>Bedrock .mcworld</li>
+          <li>Java 26.3 save</li>
+        </ul>
+        <span class="tool-card-cta">Open tool →</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="home-section home-notes" aria-label="Design principles">
+    <div class="home-note">
+      <h3>Local first</h3>
+      <p>Parsing, voxelization, color matching, previews and save packaging all happen in your browser; structure files never leave your machine.</p>
+    </div>
+    <div class="home-note">
+      <h3>Java-first naming</h3>
+      <p>The unified IR uses Java block IDs and properties; Bedrock legacy names, data values and state differences are handled in the adapter layer.</p>
+    </div>
+    <div class="home-note">
+      <h3>Real model preview</h3>
+      <p>Source structures render vanilla block models and textures (including 88 hardcoded blocks) instead of plain placeholder cubes.</p>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,25 @@
+{
+  "name": "giant-block-web",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "棋孜方块工坊（Qizi Block Lab）· Minecraft 结构与方块工具集 Web 版（多页站点 + 浏览器内体素化 Worker）",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.3",
+    "vitest": "^3.2.4"
+  }
+}

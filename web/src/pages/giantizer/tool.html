@@ -1,0 +1,502 @@
+<header class="tool-header">
+  <div class="tool-head-main">
+    <h1>巨大化方块解析器</h1>
+    <p>方块 ID / 结构文件 → 统一 IR → 16³ 体素化与匹配 → 方块结构 / 基岩版 · Java 版存档</p>
+  </div>
+  <div class="header-stats">
+    <span class="chip-stat">颜色候选 <strong id="stat-candidates">–</strong></span>
+    <span class="chip-stat">已禁用 <strong id="stat-banned">–</strong></span>
+    <span class="chip-stat">Java 变体 <strong id="stat-variants">–</strong></span>
+    <span class="chip-stat">浏览器本地计算</span>
+  </div>
+</header>
+
+  <main class="container">
+    <!-- ============ 输入卡 ============ -->
+    <section class="card hero-card">
+      <div class="flow-steps" aria-label="处理流程">
+        <span class="flow-step active" id="flow-input"><b>1</b>输入</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step" id="flow-ir"><b>2</b>统一 IR</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step" id="flow-voxel"><b>3</b>体素化 · 最近色匹配</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step" id="flow-output"><b>4</b>结构文件 / 游戏存档</span>
+      </div>
+
+      <div class="input-head">
+        <div>
+          <h2>选择输入</h2>
+          <p class="hero-sub">
+            输入单个方块 ID 或基岩 / Java 结构文件；统一转为 IR 后，每个方块体素化为 16³ RGB 体素并按最近色匹配为完整方块，最后可导出结构文件或基岩 / Java 版存档。
+          </p>
+        </div>
+        <div class="segmented" id="input-mode" role="tablist" aria-label="输入类型">
+          <button class="seg active" type="button" data-mode="id" role="tab" aria-selected="true">
+            方块 ID
+          </button>
+          <button class="seg" type="button" data-mode="structure" role="tab" aria-selected="false">
+            结构文件
+          </button>
+        </div>
+      </div>
+
+      <div id="input-id" class="input-pane active">
+        <div class="id-row">
+          <div class="segmented" id="id-edition" role="group" aria-label="方块 ID 版本">
+            <button class="seg active" type="button" data-value="java">Java 版</button>
+            <button class="seg" type="button" data-value="bedrock">基岩版</button>
+          </div>
+          <input
+            id="id-input"
+            class="text-input mono"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="minecraft:oak_stairs[facing=east,half=bottom,shape=straight]"
+          />
+        </div>
+        <div class="examples">
+          <span>示例</span>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:oak_stairs[facing=east,half=bottom,shape=straight]"
+          >
+            oak_stairs 带状态
+          </button>
+          <button class="chip" type="button" data-edition="java" data-value="minecraft:bricks">
+            bricks
+          </button>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:grass_block[snowy=false]"
+          >
+            grass_block
+          </button>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:chest[facing=east]"
+          >
+            chest（实体贴图）
+          </button>
+          <button
+            class="chip"
+            type="button"
+            data-edition="java"
+            data-value="minecraft:tuff_brick_wall[east=low,north=low,south=none,up=true,west=low]"
+          >
+            tuff_brick_wall
+          </button>
+          <button class="chip" type="button" data-edition="bedrock" data-value="brick_block">
+            基岩 brick_block
+          </button>
+          <button class="chip" type="button" data-edition="bedrock" data-value="wooden_door">
+            基岩 wooden_door
+          </button>
+        </div>
+      </div>
+
+      <div id="input-structure" class="input-pane">
+        <div id="structure-drop" class="dropzone compact" tabindex="0" role="button" aria-label="选择或拖入结构文件">
+          <div class="dropzone-icon" aria-hidden="true">⇪</div>
+          <div class="dropzone-text">
+            <p><strong>点击选择</strong>或拖入结构文件</p>
+            <p class="hint">支持基岩 .mcstructure（小端 NBT）与 Java .nbt（gzip 大端 NBT）</p>
+          </div>
+          <select id="structure-edition" class="select format-select" aria-label="结构文件格式">
+            <option value="auto">自动识别格式</option>
+            <option value="bedrock">基岩 .mcstructure</option>
+            <option value="java">Java .nbt</option>
+          </select>
+          <input id="structure-file" type="file" accept=".mcstructure,.nbt" hidden />
+        </div>
+        <div class="examples">
+          <span>测试文件</span>
+          <span class="hint"
+            >项目路径：<code>参考信息/结构方块参考/</code> 下的 fish1、jxfk_ck1、jvfk_ys（.mcstructure）</span
+          >
+        </div>
+      </div>
+
+      <div class="run-row">
+        <button id="run-btn" class="btn primary big" type="button">体素化并生成</button>
+        <span class="hint" id="run-hint">体素化与颜色匹配均在浏览器内完成（Web Worker）；首次需加载模型数据约 5 MB，无需本地 Python 服务。</span>
+      </div>
+
+      <!-- ============ 输入示例：折叠（本质是输入，放进选择输入卡） ============ -->
+      <div class="input-examples" id="examples-card" aria-label="输入示例">
+        <div class="example-fold" id="examples-hardcoded">
+          <button
+            class="example-fold-toggle"
+            type="button"
+            data-fold-toggle="examples-hardcoded-body"
+            aria-expanded="false"
+            aria-controls="examples-hardcoded-body"
+          >
+            <span class="example-fold-text">
+              <strong>原版硬编码方块示例</strong>
+              <small>箱子族 / 潜影盒 / 旗帜 / 头颅 / 铜傀儡雕像 / 陶罐 · 传送门 · 流体 · 6 组</small>
+            </span>
+            <span class="example-fold-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="example-fold-body" id="examples-hardcoded-body" hidden>
+            <p class="hint">
+              资源包没有模型 JSON、由原版方块实体渲染的方块；点击即载入内置结构，处理完成后自动切到「源结构」预览（体素化按状态下标 <code>state_N</code>）。
+            </p>
+        <div class="example-groups">
+          <div class="example-group">
+            <span class="example-group-label">箱子族</span>
+            <button class="chip" type="button" data-example="hardcoded_chests">单/双箱 · 末影箱 · 铜箱</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">潜影盒</span>
+            <button class="chip" type="button" data-example="hardcoded_shulker_boxes">六朝向 + 6 种颜色</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">旗帜</span>
+            <button class="chip" type="button" data-example="hardcoded_banners">站立 4 向 + 多色 + 墙旗 4 向</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">头颅</span>
+            <button class="chip" type="button" data-example="hardcoded_heads">7 种地面头颅 + 7 种墙头</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">铜傀儡雕像</span>
+            <button class="chip" type="button" data-example="hardcoded_golem_statues">4 姿态 + 4 种氧化/打蜡</button>
+          </div>
+          <div class="example-group">
+            <span class="example-group-label">其他</span>
+            <button class="chip" type="button" data-example="hardcoded_misc">陶罐 · 潮涌核心 · 末地传送门/折跃门 · 水/岩浆</button>
+          </div>
+        </div>
+          </div>
+        </div>
+
+        <div class="example-fold" id="examples-states">
+          <button
+            class="example-fold-toggle"
+            type="button"
+            data-fold-toggle="examples-states-body"
+            aria-expanded="false"
+            aria-controls="examples-states-body"
+          >
+            <span class="example-fold-text">
+              <strong>更多示例：全部方块与状态变体</strong>
+              <small>全部可见方块 1189 种 · 同类方块不同 aux（门 / 活板门 / 楼梯 / 栅栏与墙 / 轴向 / 床 / 作物与红石）</small>
+            </span>
+            <span class="example-fold-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="example-fold-body" id="examples-states-body" hidden>
+            <p class="hint">
+              同类方块切换朝向、开关、上下半、连接、生长阶段等状态（基岩版 aux / Java 状态属性）会换模型与体素；全部方块示例为每种可见方块取一个合法变体（大型示例，处理与预览较慢）。
+            </p>
+            <div class="example-groups">
+              <div class="example-group">
+                <span class="example-group-label">全部方块</span>
+                <button class="chip" type="button" data-example="all_visible_blocks" title="1189 种可见方块，处理与预览较慢">
+                  全部可见方块（1189 种 · 大型）
+                </button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">门</span>
+                <button class="chip" type="button" data-example="state_doors">4 朝向 × 开/关 × 铰链（含上下半）</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">活板门</span>
+                <button class="chip" type="button" data-example="state_trapdoors">朝向 × 开合 × 上下半（带地板）</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">楼梯</span>
+                <button class="chip" type="button" data-example="state_stairs">4 朝向 × 上下半 × 5 形状</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">栅栏 / 墙</span>
+                <button class="chip" type="button" data-example="state_connections">栅栏 16 种连接 + 墙 8 种连接</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">轴向方块</span>
+                <button class="chip" type="button" data-example="state_axes">原木 / 干草块 / 石英柱 / 玄武岩 axis=x/y/z</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">床</span>
+                <button class="chip" type="button" data-example="state_beds">16 色 × 头 / 脚（朝南）</button>
+              </div>
+              <div class="example-group">
+                <span class="example-group-label">作物 / 红石</span>
+                <button class="chip" type="button" data-example="state_growth_redstone">小麦·胡萝卜 8 阶段 + 堆肥桶 + 红石线连接</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="input-error" class="alert error" hidden></div>
+
+      <div id="processing" class="processing" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="processing-body">
+          <div id="processing-text" class="processing-text">正在处理…</div>
+          <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+        </div>
+        <button id="cancel-btn" class="btn small ghost" type="button">取消</button>
+      </div>
+    </section>
+
+    <!-- ============ 匹配设置：禁用方块 ============ -->
+    <section class="card settings-card" id="settings-card" aria-labelledby="settings-title">
+      <div class="card-head settings-head">
+        <div>
+          <h2 id="settings-title">匹配设置 · 禁用方块</h2>
+          <p class="hint settings-summary" id="ban-summary-text">已禁用 – 个方块 · 剩余候选 – 个</p>
+        </div>
+        <div class="settings-head-actions">
+          <span class="ban-badge" id="ban-count-badge" title="当前生效的禁用方块数">–</span>
+          <button
+            id="ban-toggle"
+            class="btn small ghost"
+            type="button"
+            aria-expanded="false"
+            aria-controls="ban-body"
+          >
+            展开设置 ▾
+          </button>
+        </div>
+      </div>
+      <div id="ban-body" class="ban-body" hidden>
+        <p class="hint ban-intro">
+          禁用后的方块不会出现在最近色匹配候选中（默认列表同项目 <code>ban_blocks.json</code>，共
+          <strong id="ban-default-count">–</strong> 个）。输入或上传后会立即重新匹配当前输入。
+        </p>
+        <div class="ban-input-row">
+          <textarea
+            id="ban-input"
+            class="text-input mono ban-textarea"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="每行一个或逗号分隔，如：&#10;minecraft:oak_planks, sand&#10;也支持基岩 / 网易旧名（如 brick_block）"
+          ></textarea>
+          <div class="ban-input-actions">
+            <button id="ban-add-btn" class="btn small primary" type="button">加入禁用</button>
+            <button id="ban-upload-btn" class="btn small" type="button">上传 JSON…</button>
+            <input id="ban-file" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+        <div class="ban-meta-row">
+          <span class="hint">
+            JSON 支持同 <code>ban_blocks.json</code> 的字符串数组，或 <code>{"ban_blocks": [...]}</code>；可按
+            Ctrl+Enter 快速添加。
+          </span>
+          <div class="ban-meta-actions">
+            <button id="ban-reset-btn" class="btn small ghost" type="button">恢复默认</button>
+            <button id="ban-clear-btn" class="btn small ghost" type="button">清空全部禁用</button>
+          </div>
+        </div>
+        <div id="ban-error" class="alert error" hidden></div>
+        <div class="ban-chips-head">
+          <span>当前禁用列表</span>
+          <input
+            id="ban-chip-filter"
+            class="text-input search ban-chip-filter"
+            type="search"
+            placeholder="筛选已禁用方块…"
+            autocomplete="off"
+          />
+        </div>
+        <div id="ban-chips" class="ban-chips" role="list" aria-label="当前禁用的方块"></div>
+        <p class="hint" id="ban-empty-hint" hidden>当前没有禁用方块，全部完整方块都参与颜色匹配。</p>
+      </div>
+    </section>
+
+    <!-- ============ 结果区 ============ -->
+    <section id="result-area" class="result-area" hidden>
+      <div class="split-layout">
+        <div class="left-column">
+          <section class="card step-card" id="card-ir">
+            <div class="card-head">
+              <h2><span class="step-num">1</span>统一 IR</h2>
+              <span id="ir-badge" class="file-badge" hidden></span>
+            </div>
+            <div id="ir-content" hidden>
+              <div class="summary-grid cols-2">
+                <div class="stat">
+                  <div class="stat-label">源尺寸 (x × y × z)</div>
+                  <div class="stat-value" id="ir-size">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">非空气方块</div>
+                  <div class="stat-value" id="ir-voxels">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">调色板种类</div>
+                  <div class="stat-value" id="ir-kinds">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">结构体积（源格）</div>
+                  <div class="stat-value" id="ir-volume">–</div>
+                </div>
+              </div>
+              <div id="ir-canonical-wrap" class="canonical-wrap" hidden>
+                <div class="result-label">IR 规范文本（Java 命名，属性字母序）</div>
+                <code id="ir-canonical" class="code-block accent"></code>
+              </div>
+              <div class="palette-head">
+                <h3>源调色板（IR 规范文本）</h3>
+                <input
+                  id="ir-filter"
+                  class="text-input search"
+                  type="search"
+                  placeholder="筛选方块…"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="table-wrap short">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>IR 方块</th>
+                      <th class="num">数量</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ir-palette-body"></tbody>
+                </table>
+              </div>
+              <p class="hint" id="ir-palette-note"></p>
+            </div>
+          </section>
+
+          <section class="card step-card" id="card-voxel">
+            <div class="card-head">
+              <h2><span class="step-num">2</span>体素化与最近色匹配</h2>
+            </div>
+            <div id="voxel-content" hidden>
+              <div class="summary-grid cols-2">
+                <div class="stat">
+                  <div class="stat-label">唯一方块模型（体素数据）</div>
+                  <div class="stat-value" id="voxel-models">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">非空体素 = 巨型非空气方块</div>
+                  <div class="stat-value" id="voxel-occupied">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">巨型化后尺寸</div>
+                  <div class="stat-value" id="voxel-giant-size">–</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">匹配方块种类</div>
+                  <div class="stat-value" id="voxel-kinds">–</div>
+                </div>
+              </div>
+              <div id="fallback-wrap" class="alert warn" hidden></div>
+              <div class="palette-head">
+                <h3>巨型结构方块构成</h3>
+                <input
+                  id="matched-filter"
+                  class="text-input search"
+                  type="search"
+                  placeholder="筛选方块…"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="table-wrap short">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>方块（Java 名 / 基岩输出名）</th>
+                      <th class="num">数量</th>
+                    </tr>
+                  </thead>
+                  <tbody id="matched-body"></tbody>
+                </table>
+              </div>
+              <p class="hint" id="matched-note"></p>
+            </div>
+          </section>
+
+          <section class="card step-card" id="card-output">
+            <div class="card-head">
+              <h2><span class="step-num">3</span>输出</h2>
+            </div>
+            <div id="output-content" hidden>
+              <div class="output-options" role="radiogroup" aria-label="输出类型">
+                <button class="option-card active" type="button" data-output="mcstructure" role="radio">
+                  <span class="option-title">基岩结构文件</span>
+                  <span class="option-desc">.mcstructure（基岩结构方块上限 64×384×64）</span>
+                  <span class="option-meta" id="opt-meta-mcstructure"></span>
+                  <span class="option-warning" id="opt-warning-mcstructure" hidden></span>
+                </button>
+                <button class="option-card" type="button" data-output="nbt" role="radio">
+                  <span class="option-title">Java 结构文件</span>
+                  <span class="option-desc">.nbt（Java 结构方块上限 48×48×48）</span>
+                  <span class="option-meta" id="opt-meta-nbt"></span>
+                  <span class="option-warning" id="opt-warning-nbt" hidden></span>
+                </button>
+                <button class="option-card" type="button" data-output="mcworld" role="radio">
+                  <span class="option-title">基岩版存档</span>
+                  <span class="option-desc">.mcworld（LevelDB 世界，可导入）</span>
+                  <span class="option-meta" id="opt-meta-mcworld"></span>
+                  <span class="option-warning" id="opt-warning-mcworld" hidden></span>
+                </button>
+                <button class="option-card" type="button" data-output="javaworld" role="radio">
+                  <span class="option-title">Java 版存档</span>
+                  <span class="option-desc">.zip（Java 26.3 Anvil 世界，解压到 saves）</span>
+                  <span class="option-meta" id="opt-meta-javaworld"></span>
+                  <span class="option-warning" id="opt-warning-javaworld" hidden></span>
+                </button>
+              </div>
+              <div id="output-warning" class="alert warn" hidden></div>
+              <div class="output-fields">
+                <label class="field-label" for="output-name"
+                  >输出名称（文件名；存档世界名为「巨大化 + 名称」）</label
+                >
+                <input id="output-name" class="text-input mono" type="text" autocomplete="off" />
+              </div>
+              <div class="actions">
+                <button id="download-btn" class="btn primary big" type="button">生成并下载</button>
+              </div>
+              <div id="output-progress-wrap" class="progress thin" hidden>
+                <div id="output-progress-bar" class="progress-bar"></div>
+              </div>
+              <div id="output-msg" class="alert" hidden></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ============ 三维预览 ============ -->
+        <section class="card viewer-card" id="viewer-card">
+          <div class="card-head viewer-head">
+            <div>
+              <h2>三维预览</h2>
+              <p class="hint">Three.js 渲染 · 源结构按 Minecraft 方块模型渲染真实形状（门/活板门/植物/楼梯等）；匹配方块用贴图立方体，大结构默认抽样，可点「完整展示」</p>
+            </div>
+            <div class="segmented view-modes" id="view-mode" role="group" aria-label="三维视图模式">
+              <button class="seg active" type="button" data-view="voxel">体素 RGB</button>
+              <button class="seg" type="button" data-view="matched">匹配方块</button>
+              <button class="seg" type="button" data-view="source">源结构</button>
+            </div>
+          </div>
+          <div class="viewer-stage">
+            <div id="viewer" class="viewer-canvas"></div>
+            <div id="viewer-hint" class="viewer-empty">输入方块 ID 或结构文件后，这里显示体素化三维结果</div>
+            <div id="viewer-legend" class="viewer-legend" hidden></div>
+          </div>
+          <div class="viewer-toolbar">
+            <div class="viewer-info" id="viewer-info">—</div>
+            <div class="viewer-actions">
+              <button id="full-preview-btn" class="btn small" type="button" hidden>完整展示</button>
+              <label class="checkbox"><input type="checkbox" id="auto-rotate" /> 自动旋转</label>
+              <button id="reset-view" class="btn small ghost" type="button">重置视角</button>
+            </div>
+          </div>
+          <p class="viewer-tips">左键拖动旋转 · 滚轮缩放 · 右键平移 · 源结构按 blockstate/模型 JSON 渲染真实方块形状（特殊实体方块以贴图立方体回退）；匹配方块大结构默认抽样，点击「完整展示」可渲染全部方块（可能卡顿）</p>
+        </section>
+      </div>
+    </section>
+  </main>

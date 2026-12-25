@@ -1,0 +1,103 @@
+<main class="container page-container doc-page">
+  <article class="doc-card">
+    <header class="doc-head">
+      <p class="eyebrow">帮助与说明</p>
+      <h1>巨大化方块解析器使用说明</h1>
+      <p class="home-lead">
+        这个工具把方块 ID 或结构文件里的每个方块巨型化为 16³ 个方块，生成可直接载入基岩版或 Java 版的结构文件 / 世界存档。
+        当前站点只包含这一个工具页，后续功能会作为独立页面加入。
+      </p>
+    </header>
+
+    <nav class="doc-toc" aria-label="本页目录">
+      <a href="#/help?section=quick-start">快速开始</a>
+      <a href="#/help?section=io">输入与输出</a>
+      <a href="#/help?section=pipeline">管线说明</a>
+      <a href="#/help?section=limits">限制与警告</a>
+      <a href="#/help?section=faq">常见问题</a>
+      <a href="#/help?section=credits">数据来源与声明</a>
+    </nav>
+
+    <section class="doc-section" id="doc-quick-start">
+      <h2>快速开始</h2>
+      <ol class="doc-steps">
+        <li><strong>选择输入。</strong>「方块 ID」页签可直接填写带状态的 Java / 基岩方块（如 <code>minecraft:oak_stairs[facing=east,half=bottom,shape=straight]</code>）；「结构文件」页签支持拖入 <code>.mcstructure</code>（基岩）或 <code>.nbt</code>（Java）。</li>
+        <li><strong>体素化并生成。</strong>点击按钮后，每个唯一方块会在浏览器 Worker 中体素化为 16³ RGB，再按最近色匹配为完整方块。结果区会显示 IR 调色板、体素占用、匹配统计和输出选项。</li>
+        <li><strong>查看三维预览。</strong>「体素 RGB」显示原始颜色体素；「匹配方块」按匹配结果用贴图立方体渲染；「源结构」按原版方块模型渲染真实形状（门、活板门、植物、楼梯、箱子、潜影盒等）。</li>
+        <li><strong>选择输出并下载。</strong>可选基岩 <code>.mcstructure</code>、Java <code>.nbt</code>、基岩 <code>.mcworld</code> 或 Java 26.3 <code>.zip</code> 存档。</li>
+      </ol>
+      <p class="doc-tip">想快速看效果，可在工具页下方的「原版硬编码方块示例」卡片点任意示例，工具会自动载入内置结构并切到源结构预览。</p>
+    </section>
+
+    <section class="doc-section" id="doc-io">
+      <h2>输入与输出</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>类型</th><th>格式</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>输入：结构（基岩）</td><td><code>.mcstructure</code></td><td>小端 NBT；自动识别或手动指定格式。参考文件：<code>参考信息/结构方块参考/</code> 下的 fish1、jxfk_ck1、jvfk_ys。</td></tr>
+            <tr><td>输入：结构（Java）</td><td><code>.nbt</code></td><td>gzip 大端 NBT；兼容 DataVersion 5023（26.3）及旧的 <code>Name/Properties</code> 写法。</td></tr>
+            <tr><td>输出：基岩结构</td><td><code>.mcstructure</code></td><td>用于基岩版结构方块，或作为行为包内 <code>structures/</code> 资源。</td></tr>
+            <tr><td>输出：Java 结构</td><td><code>.nbt</code></td><td>Java 26.3 结构格式（DataVersion 5023），可配合 <code>place template</code> 使用。</td></tr>
+            <tr><td>输出：基岩存档</td><td><code>.mcworld</code></td><td>含 LevelDB 与 <code>level.dat</code>，解压后放入基岩版 <code>minecraftWorlds</code> 目录。</td></tr>
+            <tr><td>输出：Java 存档</td><td><code>.zip</code></td><td>Java 26.3 Anvil 世界（解压到 <code>saves</code>）；每源方块对应 16³ 巨型空间的一个区块 section。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doc-section" id="doc-pipeline">
+      <h2>管线说明</h2>
+      <ul>
+        <li><strong>统一 IR。</strong>方块状态形如 <code>minecraft:&lt;java_id&gt;[prop=value,...]</code>（属性按字母序）；结构网格按 x→y→z 扁平存放。基岩旧名称与状态差异（例如箱子 <code>cardinal_direction</code>、潜影盒朝向、<code>undyed_shulker_box</code>、液体高度）在适配层还原为 Java 状态。</li>
+        <li><strong>体素化。</strong>普通方块由官方 blockstate / 模型 JSON 烘焙成几何，再由模型内侧面采样贴图图集体素化；88 个资源包没有模型 JSON 的原版硬编码方块（箱子族、潜影盒、旗帜、头颅、铜傀儡雕像、装饰陶罐、潮涌核心、末地传送门 / 折跃门、水 / 岩浆）由原版渲染器参数与模型层烘焙几何，按 861 个状态下标（<code>state_N</code>）体素化。</li>
+        <li><strong>最近色匹配。</strong>每个体素 RGB 在候选方块平均色中取平方欧氏距离最小者，候选 = 全部完整方块平均色 ∖ 禁用方块；等距时取候选表中先出现者。</li>
+        <li><strong>预览。</strong>源结构几何由 GBM1 二进制模型与图集合并绘制；匹配方块大结构默认抽样 10 万个点，可点「完整展示」渲染全部（上限 200 万）。</li>
+        <li><strong>禁用方块。</strong>可在「匹配设置 · 禁用方块」里输入多个 ID 或上传 JSON（默认 77 个，同 <code>ban_blocks.json</code>），设置保存在浏览器 localStorage，修改后自动重新匹配当前输入。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="doc-limits">
+      <h2>限制与警告</h2>
+      <ul>
+        <li><strong>结构方块尺寸（仅警告，不阻止导出）：</strong>Java 结构方块为 48×48×48 格，基岩版为 64×384×64 格（按 Minecraft Wiki）。超出时输出选项会给出警告，但仍可下载。</li>
+        <li><strong>硬上限：</strong>巨型结构体积 ≤ 12,000,000 格；存档源结构 ≤ 20,000 源格（约 30 MB WAL），超出会直接拒绝并提示。</li>
+        <li><strong>纵向范围：</strong>源结构 y 方向不超过 384 个体素格（世界 -64..320）。</li>
+        <li><strong>已知限制：</strong>IR 不携带方块实体 NBT——旗帜只显示底色（无图案层）、装饰陶罐使用默认侧面、玩家头颅使用默认皮肤、潜影盒朝向默认 <code>up</code>；水在预览中为不透明蓝色；箱子 / 雕像为静态默认姿态。这些方块在源结构预览与体素化中按模型默认外观处理。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="doc-faq">
+      <h2>常见问题</h2>
+      <details open>
+        <summary>为什么「匹配方块」阶段有方块显示为整块回退？</summary>
+        <p>说明该方块没有找到对应体素变体（模型本身为空，或变体下标超出范围）。结果区会列出回退方块文本，并把这些方块填成源方块的整块平均色；可检查输入状态或禁用方块设置。</p>
+      </details>
+      <details>
+        <summary>为什么某个方块在「源结构」里是立方体，而原版不是？</summary>
+        <p>5 个隐形方块（<code>barrier</code>、<code>light</code>、<code>structure_void</code>、<code>moving_piston</code>、<code>bubble_column</code>）会直接跳过不渲染；其余可见方块（1189 个）都使用烘焙模型或硬编码模型渲染。若看起来像立方体，通常是该方块本身就是立方体外观（例如陶罐 / 水等使用简化外观）。</p>
+      </details>
+      <details>
+        <summary>为什么第一次点击「体素化并生成」要等几秒？</summary>
+        <p>浏览器需要加载约 4.7 MB 的模型几何（GBM1）与约 505 KB 的贴图图集，并在 Worker 中完成体素化；之后同一浏览器会话内会复用已加载的数据和计算结果。</p>
+      </details>
+      <details>
+        <summary>需要联网或服务器吗？</summary>
+        <p>构建产物是纯静态文件，可放在任意静态托管上；所有解析、体素化、预览与打包都在浏览器本地完成，文件不会上传。首次打开需要下载静态资源。</p>
+      </details>
+      <details>
+        <summary>生成的世界存档能在哪些版本使用？</summary>
+        <p>基岩存档面向基岩版 1.21.130 语义的 LevelDB；Java 存档为 Java 26.3（DataVersion 5023 / Anvil）格式。Java 26.3 存档包包含 <code>dimensions/minecraft/overworld/region/</code>、<code>level.dat</code>、<code>world_gen_settings.dat</code> 等文件；不同小版本可能存在兼容差异。</p>
+      </details>
+    </section>
+
+    <section class="doc-section" id="doc-credits">
+      <h2>数据来源与声明</h2>
+      <p>方块模型、方块状态与贴图来自本地 Java 26.2 资源包解包数据；基岩方块名称与状态对照参考社区资料（Minecraft Wiki 等）。所有生成与预览均在浏览器内离线完成。</p>
+      <p class="doc-tip">本站是独立工具，与 Mojang Studios / Microsoft 无关；Minecraft 为 Mojang Studios 的商标。模型与贴图版权归原作者所有，仅用于本地预览与格式转换。</p>
+      <p><a class="btn" href="#/tools/giantizer">前往巨大化方块解析器</a></p>
+    </section>
+  </article>
+</main>

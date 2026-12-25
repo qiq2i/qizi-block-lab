@@ -1,0 +1,104 @@
+<main class="container page-container doc-page">
+  <article class="doc-card">
+    <header class="doc-head">
+      <p class="eyebrow">Help &amp; Guide</p>
+      <h1>Giant Block Analyzer Guide</h1>
+      <p class="home-lead">
+        This tool turns every block in a block ID or a structure file into 16³ blocks, producing structure files / world saves
+        that load directly in Bedrock or Java Edition. The site currently contains only this tool page; future features will
+        be added as separate pages.
+      </p>
+    </header>
+
+    <nav class="doc-toc" aria-label="On this page">
+      <a href="#/help?section=quick-start">Quick start</a>
+      <a href="#/help?section=io">Input &amp; output</a>
+      <a href="#/help?section=pipeline">Pipeline</a>
+      <a href="#/help?section=limits">Limits &amp; warnings</a>
+      <a href="#/help?section=faq">FAQ</a>
+      <a href="#/help?section=credits">Data sources &amp; disclaimer</a>
+    </nav>
+
+    <section class="doc-section" id="doc-quick-start">
+      <h2>Quick start</h2>
+      <ol class="doc-steps">
+        <li><strong>Choose an input.</strong> The “Block ID” tab accepts Java / Bedrock blocks with states directly (e.g. <code>minecraft:oak_stairs[facing=east,half=bottom,shape=straight]</code>); the “Structure file” tab accepts a dropped <code>.mcstructure</code> (Bedrock) or <code>.nbt</code> (Java) file.</li>
+        <li><strong>Voxelize &amp; generate.</strong> After clicking the button, each unique block is voxelized to 16³ RGB in a browser Worker and matched to full blocks by nearest color. The result area shows the IR palette, voxel occupancy, match statistics and output options.</li>
+        <li><strong>Inspect the 3D preview.</strong> “Voxels RGB” shows the raw color voxels; “Matched blocks” renders textured cubes from the match result; “Source structure” renders real shapes from vanilla block models (doors, trapdoors, plants, stairs, chests, shulker boxes and more).</li>
+        <li><strong>Pick an output and download.</strong> Choose Bedrock <code>.mcstructure</code>, Java <code>.nbt</code>, Bedrock <code>.mcworld</code> or a Java 26.3 <code>.zip</code> save.</li>
+      </ol>
+      <p class="doc-tip">To see results quickly, open the “Vanilla hardcoded block examples” fold inside the input card and click any example; the tool loads the bundled structure automatically and switches to the source-structure preview.</p>
+    </section>
+
+    <section class="doc-section" id="doc-io">
+      <h2>Input &amp; output</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Type</th><th>Format</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Input: structure (Bedrock)</td><td><code>.mcstructure</code></td><td>Little-endian NBT; detected automatically or chosen manually. Sample files: fish1, jxfk_ck1, jvfk_ys (in the project's reference folder).</td></tr>
+            <tr><td>Input: structure (Java)</td><td><code>.nbt</code></td><td>gzip big-endian NBT; supports DataVersion 5023 (26.3) and the older <code>Name/Properties</code> layout.</td></tr>
+            <tr><td>Output: Bedrock structure</td><td><code>.mcstructure</code></td><td>For Bedrock structure blocks, or as a <code>structures/</code> asset inside a behavior pack.</td></tr>
+            <tr><td>Output: Java structure</td><td><code>.nbt</code></td><td>Java 26.3 structure format (DataVersion 5023); works with <code>place template</code>.</td></tr>
+            <tr><td>Output: Bedrock save</td><td><code>.mcworld</code></td><td>LevelDB plus <code>level.dat</code>; unzip into Bedrock’s <code>minecraftWorlds</code> directory.</td></tr>
+            <tr><td>Output: Java save</td><td><code>.zip</code></td><td>Java 26.3 Anvil world (unzip into <code>saves</code>); each source block maps to one chunk section of 16³ giant space.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doc-section" id="doc-pipeline">
+      <h2>Pipeline</h2>
+      <ul>
+        <li><strong>Unified IR.</strong> Block states look like <code>minecraft:&lt;java_id&gt;[prop=value,...]</code> (properties in alphabetical order); the structure grid is stored flat in x→y→z order. Bedrock legacy names and state differences (for example chest <code>cardinal_direction</code>, shulker box facing, <code>undyed_shulker_box</code>, liquid depth) are restored to Java states in the adapter layer.</li>
+        <li><strong>Voxelization.</strong> Regular blocks are baked from the official blockstate / model JSON into geometry, then voxelized by sampling the texture atlas on the inner faces of the model. 88 vanilla hardcoded blocks that have no model JSON in the resource pack (chests, shulker boxes, banners, heads, copper golem statues, decorated pots, conduit, end portal / gateway, water / lava) use geometry baked from vanilla renderer parameters and model layers, voxelized for 861 state indices (<code>state_N</code>).</li>
+        <li><strong>Nearest-color match.</strong> Each RGB voxel picks the candidate block with the smallest squared Euclidean distance to its average color; candidates = all full-block average colors ∖ banned blocks; ties go to the first candidate in the table.</li>
+        <li><strong>Preview.</strong> Source-structure geometry is merged and drawn from the GBM1 binary models and the texture atlas; large matched-block results are sampled to 100,000 points by default, and “Show all” renders every block (up to 2,000,000).</li>
+        <li><strong>Banned blocks.</strong> In “Match settings · Banned blocks” you can type several IDs or upload JSON (77 defaults, same as <code>ban_blocks.json</code>). Settings are stored in browser localStorage; changing them automatically re-matches the current input.</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="doc-limits">
+      <h2>Limits &amp; warnings</h2>
+      <ul>
+        <li><strong>Structure block size (warning only, export is not blocked):</strong> Java structure blocks are 48×48×48 blocks, Bedrock 64×384×64 (per Minecraft Wiki). When exceeded, the output option shows a warning but the download is still allowed.</li>
+        <li><strong>Hard limits:</strong> giant structure volume ≤ 12,000,000 cells; save source structure ≤ 20,000 source cells (about 30 MB WAL). Exceeding either is rejected with a message.</li>
+        <li><strong>Vertical range:</strong> the source structure must not exceed 384 voxels in y (world -64..320).</li>
+        <li><strong>Known limitations:</strong> the IR carries no block-entity NBT — banners show base color only (no pattern layers), decorated pots use the default side, player heads use the default skin, shulker boxes default to <code>up</code>; water is opaque blue in the preview; chests / statues use their static default pose. These blocks use their default model appearance in the source preview and voxelization.</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="doc-faq">
+      <h2>FAQ</h2>
+      <details open>
+        <summary>Why do some blocks fall back to a solid fill in the “Matched blocks” step?</summary>
+        <p>That block has no voxel variant (its model is empty, or the variant index is out of range). The result area lists the fallback blocks and fills them with the source block’s average color; check the input state or the banned-block settings.</p>
+      </details>
+      <details>
+        <summary>Why does a block look like a cube in “Source structure” when it isn’t in vanilla?</summary>
+        <p>5 invisible blocks (<code>barrier</code>, <code>light</code>, <code>structure_void</code>, <code>moving_piston</code>, <code>bubble_column</code>) are skipped and not rendered; every other visible block (1189) uses baked or hardcoded models. A cube look usually means the block itself is cube-shaped (e.g. simplified looks for pots / water).</p>
+      </details>
+      <details>
+        <summary>Why does the first click on “Voxelize &amp; generate” take a few seconds?</summary>
+        <p>The browser loads about 4.7 MB of model geometry (GBM1) and about 505 KB of texture atlas, then voxelizes inside a Worker; later runs in the same browser session reuse the loaded data and cached results.</p>
+      </details>
+      <details>
+        <summary>Does it need a network connection or a server?</summary>
+        <p>The build is fully static and can be hosted anywhere; all parsing, voxelization, previews and packaging run locally in the browser and files are never uploaded. The first visit downloads the static assets.</p>
+      </details>
+      <details>
+        <summary>Which versions can use the generated world saves?</summary>
+        <p>Bedrock saves target Bedrock 1.21.130 LevelDB semantics; Java saves use the Java 26.3 (DataVersion 5023 / Anvil) format. The Java 26.3 save archive contains <code>dimensions/minecraft/overworld/region/</code>, <code>level.dat</code>, <code>world_gen_settings.dat</code> and more; different minor versions may have compatibility differences.</p>
+      </details>
+    </section>
+
+    <section class="doc-section" id="doc-credits">
+      <h2>Data sources &amp; disclaimer</h2>
+      <p>Block models, block states and textures come from the local unpacked Java 26.2 resource pack; Bedrock block names and state mappings follow community references (Minecraft Wiki etc.). All generation and previews run offline in the browser.</p>
+      <p class="doc-tip">This is an independent tool, not affiliated with Mojang Studios / Microsoft; Minecraft is a trademark of Mojang Studios. Models and textures remain the property of their authors and are used only for local previews and format conversion.</p>
+      <p><a class="btn" href="#/tools/giantizer">Open Giant Block Analyzer</a></p>
+    </section>
+  </article>
+</main>
