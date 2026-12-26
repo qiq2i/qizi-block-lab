@@ -42,7 +42,7 @@
             <tr><td>输出：基岩结构</td><td><code>.mcstructure</code></td><td>用于基岩版结构方块，或作为行为包内 <code>structures/</code> 资源。</td></tr>
             <tr><td>输出：Java 结构</td><td><code>.nbt</code></td><td>Java 26.3 结构格式（DataVersion 5023），可配合 <code>place template</code> 使用。</td></tr>
             <tr><td>输出：基岩存档</td><td><code>.mcworld</code></td><td>含 LevelDB 与 <code>level.dat</code>，解压后放入基岩版 <code>minecraftWorlds</code> 目录。</td></tr>
-            <tr><td>输出：Java 存档</td><td><code>.zip</code></td><td>Java 26.3 Anvil 世界（解压到 <code>saves</code>）；每源方块对应 16³ 巨型空间的一个区块 section。</td></tr>
+            <tr><td>输出：Java 存档</td><td><code>.zip</code></td><td>Java 26.3 Anvil 世界（解压到 <code>saves</code>）；主世界为原版超平坦（基岩/泥土/草方块），结构坐在 y=-60 地面上，每源方块对应 16³ 巨型空间。</td></tr>
           </tbody>
         </table>
       </div>
@@ -89,7 +89,7 @@
       </details>
       <details>
         <summary>生成的世界存档能在哪些版本使用？</summary>
-        <p>基岩存档面向基岩版 1.21.130 语义的 LevelDB；Java 存档为 Java 26.3（DataVersion 5023 / Anvil）格式。Java 26.3 存档包包含 <code>dimensions/minecraft/overworld/region/</code>、<code>level.dat</code>、<code>world_gen_settings.dat</code> 等文件；不同小版本可能存在兼容差异。</p>
+        <p>基岩存档面向基岩版 1.21.130 语义的 LevelDB；Java 存档为 Java 26.3（DataVersion 5023 / Anvil）格式。Java 26.3 存档包包含 <code>dimensions/minecraft/overworld/region/</code>、<code>level.dat</code>、<code>world_gen_settings.dat</code> 等文件；主世界固定为超平坦（y=-64..-61 四层地面，关闭特征/湖泊/结构），模型基座在 y=-60；所有导出区块写满 24 个 section 并标记完成，避免被原版地形覆盖。不同小版本可能存在兼容差异。</p>
       </details>
     </section>
 

@@ -200,6 +200,12 @@
   仅 barrier/light/structure_void/moving_piston/bubble_column 5 个隐形方块不渲染；不做抽样）。
 - **结构文件尺寸警告**：Java 结构方块 48×48×48、基岩 64×384×64（Minecraft Wiki）；超限输出卡片橙色高亮 + 警告条 + 下载消息，
   仅警告不阻止；`MAX_GIANT_STRUCTURE_VOLUME = 12,000,000` 格硬上限保留。
+- **Java 超平坦世界对齐（2026-12-26）**：`core/javaWorld.ts` 主世界生成器改为 26.3 原版 `minecraft:flat`
+  （`bedrock×1 + dirt×2 + grass_block×1`，`features/lakes=0`、`structure_overrides=[]`、`generate_structures=0`）；
+  模型基座由 y=-64 上移到 **y=-60**（坐在地面 y=-64..-61 上，不再被地面埋住），源层跨两个 section（12+4 行）组装；
+  每区块写满 24 个 section + `Status=full` + `PostProcessing`/`structures`/`block_ticks`/`fluid_ticks`/四张 `Heightmaps`，
+  无属性调色板改用原版字符串；Java 源高度上限相应为 23 个 section。真实 26.3 服务端实测（flat_test）：地面 4 层、模型基座/各层/跨 section、
+  外部区块超平坦与 `-60` 空气、重载后模型与地面均保持，无错误。
 - **Java 26.3 实机验证（2026-12-21，真实服务端）**：本机 `.minecraft/versions/26.3` + Mojang Java 25 运行时（HMCL 缓存）
   + 26.3 `server.jar` 无头服务端：
   - 生成的 Java 世界 zip（26.3 样例 16 区块、fish1 70 区块、jxfk_ck1 224 区块）解压后均被 26.3 服务端加载
@@ -226,7 +232,7 @@
   jxfk WAL 3,437,875B（SHA-256 `d59d82d5…`）；`output/saves/jxfk_ck1` 已用当前代码重新生成（旧版差 18 字节问题消除）。
 - **验证**：Web Vitest 117 项全过（core 26 + giantize 15 + banList 11 + blockTextures 3 + blockModels 28 + hardcodedVoxels 8 + voxelize 8 + examples 11 + i18n 7）；Python 32 项通过；
   `tools/verify_save.py` 输出“校验通过”；无头 Chrome 实测 26.3.nbt / fish1 / jxfk 上传、三维视图、四输出下载，控制台零错误。
-- **浏览器内上限**：源高度 ≤24；巨型结构文件体积 ≤12,000,000 格；存档 ≤20,000 源格（`jvfk_ys` 提前拒绝）；Java 存档同样限制。
+- **浏览器内上限**：源高度 ≤24（Java 超平坦存档 ≤23，基座 y=-60 起）；巨型结构文件体积 ≤12,000,000 格；存档 ≤20,000 源格（`jvfk_ys` 提前拒绝）；Java 存档同样限制。
 - 后续：更大结构/存档 Worker/分片/后端；贴图懒加载；URL 状态恢复与分享、最近记录、移动端双指平移/复位；
   更多工具页（结构互转、方块模型查看器、存档检查器）；Java 结构省略空气（放置不清空未列出位置）；
   Java 26.3 客户端 GUI / 预置玩家数据（`players/data`）未实机验证。

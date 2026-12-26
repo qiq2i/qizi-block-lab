@@ -6,26 +6,31 @@
  *   `spawn.dimension/pos/yaw/pitch`、`difficulty_settings`、`DataPacks` 等；
  * - `dimensions/minecraft/overworld/region/r.X.Z.mca`：Anvil 区域文件（8KiB 头 + 4KiB 扇区，
  *   区块 payload = 大端长度 + zlib 压缩的区块 NBT）；
- * - `data/minecraft/world_gen_settings.dat`（gzip NBT：seed + 三个维度定义）；
+ * - `data/minecraft/world_gen_settings.dat`（gzip NBT：seed + 三个维度定义；
+ *   主世界为 `minecraft:flat` 原版超平坦：bedrock×1 + dirt×2 + grass_block×1，无特征/湖泊/结构）；
  * - `session.lock`（E2 98 83）。
  *
- * 区块生成与基岩版存档保持同一坐标约定：
- * - 巨型结构位于世界 (0, -64, 0) 起，每个源结构方块 → 16³ 巨型模型 = 恰好一个区块 section；
- *   源网格 (x, y, z) 对应世界区块 (x, z)、section Y = y - 4（主世界最低 Y=-4）；
- * - 最底层（sy=0）在巨型模型为空气的位置补 4 层超平坦地面（bedrock/dirt/dirt/grass_block），
- *   与基岩版存档一致；
+ * 区块生成与超平坦对齐：
+ * - 巨型结构基座位于 y=-60（原版 4 层超平坦地面 y=-64..-61 之上，脚踩 y=-60），
+ *   每个源方块层 16 格高会跨两个 section（高 12 行在下层 section、顶 4 行落到上一层）；
+ * - 最底层 section（Y=-4）局部 y=0..3 固定铺 4 层超平坦地面，模型从局部 y=4 开始；
+ *   模型 voxel 优先于地面，生成的超平坦只作用于未写入区块，且层定义与这里完全一致；
+ * - 导出的区块全部写满 24 个 section 且 `Status="minecraft:full"`（含缺失 section 用空气补齐），
+ *   补齐 26.3 区块字段（PostProcessing / structures / block_ticks / fluid_ticks / 四张 Heightmaps），
+ *   调色板无属性方块按原版写字符串，避免客户端/生成器把区块当作未完成而重生成覆盖模型；
  * - 区块 NBT（26.3）：DataVersion、xPos/zPos/yPos、Status="minecraft:full"、sections
  *   （Y byte、block_states{palette,data}、biomes{palette}）、Heightmaps（9bit × 256，37 longs）。
- *   26.3 起调色板条目的方块状态字段为 `id`（旧版 `Name`，见 26.3 jar StateHolder 常量）；`block_states.data` 按 YZX（x 最快）位打包，最小 4 bit，
- *   每个 long 内不跨项；单元素调色板省略 data。
+ *   `block_states.data` 按 YZX（x 最快）位打包，最小 4 bit，每个 long 内不跨项；单元素调色板省略 data。
  */
 
 import { zipSync, zlibSync } from 'fflate';
 import type { GiantBlockModel, GiantizeResult } from './giantize';
 import {
   TAG_COMPOUND,
+  TAG_END,
   TAG_INT,
   TAG_INT_ARRAY,
+  TAG_LIST,
   TAG_LONG_ARRAY,
   TAG_STRING,
   gzipBytes,
@@ -58,6 +63,13 @@ export const FLAT_GROUND_LAYERS: readonly string[] = [
   'minecraft:dirt',
   'minecraft:grass_block',
 ];
+
+/** 结构基座世界 Y：经典 4 层超平坦地面之上（y=-64..-61 为地面，模型从 y=-60 起）。 */
+export const JAVA_WORLD_STRUCTURE_BASE_Y =
+  JAVA_WORLD_MIN_Y + FLAT_GROUND_LAYERS.length;
+
+/** 基座上移 4 格后，源结构最高可占的 section 数（世界高度 24 个 section 减地面占位）。 */
+export const JAVA_WORLD_MAX_SOURCE_SECTIONS = JAVA_WORLD_SECTION_COUNT - 1;
 
 /** 浏览器内 Java 存档源结构格数上限（与基岩版存档一致）。 */
 export const MAX_JAVA_SAVE_SOURCE_VOLUME = 20_000;
@@ -95,6 +107,7 @@ export interface BuiltJavaWorld {
   spawn: [number, number, number];
 }
 
+/** YZX 顺序的 section 数据与调色板（供单个 section 写出）。 */
 interface SectionTemplate {
   /** section 调色板方块名（0 为 minecraft:air） */
   palette: string[];
@@ -102,7 +115,6 @@ interface SectionTemplate {
   data?: bigint[];
   /** 每列（x + 16z）最高非空气局部 y+1；0 表示整列空气 */
   topByColumn: Uint16Array;
-  hasNonAir: boolean;
 }
 
 function tagLongArray(values: bigint[]): NbtTag {
@@ -167,9 +179,24 @@ export function packHeightmap(values: Uint16Array): bigint[] {
   return longs;
 }
 
-function buildSectionTemplate(
-  model: GiantBlockModel | null,
-  grounded: boolean,
+/** 全空气 section 模板（24 个 section 全写出时复用于未占用的高层）。 */
+const EMPTY_SECTION_TEMPLATE: SectionTemplate = {
+  palette: ['minecraft:air'],
+  topByColumn: new Uint16Array(256),
+};
+
+/**
+ * 组装一个区块 section（按世界 Y 对齐）：
+ * - `ground`：最底层 section 的本地 y=0..3 铺 4 层超平坦地面（y=-64..-61）；
+ * - `lowerModel`：源层 s 的模型，占本地 y=4..15（模型 my=0..11，世界 y=-60 起）；
+ * - `upperModel`：源层 s-1 的模型顶部，占本地 y=0..3（模型 my=12..15）。
+ * 模型 voxel 始终覆盖地面；调色板 0 固定为空气，其余按首次出现顺序合并。
+ */
+function buildChunkSection(
+  result: GiantizeResult,
+  lowerModelIndex: number,
+  upperModelIndex: number,
+  ground: boolean,
 ): SectionTemplate {
   const palette: string[] = ['minecraft:air'];
   const nameToIndex = new Map<string, number>([['minecraft:air', 0]]);
@@ -184,45 +211,83 @@ function buildSectionTemplate(
     return index;
   };
 
-  let localToSection: Uint16Array | null = null;
-  if (model) {
+  const groundIndices: number[] | null = ground
+    ? FLAT_GROUND_LAYERS.map((name) => ensureName(name))
+    : null;
+
+  const addModelMapping = (modelIndex: number): Uint16Array | null => {
+    if (modelIndex < 0) {
+      return null;
+    }
+    const model: GiantBlockModel | undefined = result.models[modelIndex];
+    if (!model) {
+      return null;
+    }
     if (model.paletteJava[0] !== 'minecraft:air') {
       throw new Error('模型调色板第 0 项必须是 minecraft:air');
     }
-    localToSection = new Uint16Array(model.paletteJava.length);
+    const map = new Uint16Array(model.paletteJava.length);
     for (let local = 1; local < model.paletteJava.length; local += 1) {
-      localToSection[local] = ensureName(model.paletteJava[local]);
+      map[local] = ensureName(model.paletteJava[local]);
+    }
+    return map;
+  };
+
+  const upperMap = addModelMapping(upperModelIndex);
+  const lowerMap = addModelMapping(lowerModelIndex);
+  const topByColumn = new Uint16Array(256);
+  if (palette.length === 1) {
+    return { palette, topByColumn };
+  }
+
+  // Java section 索引顺序 YZX：i = ly*256 + lz*16 + lx
+  const values = new Uint16Array(JAVA_WORLD_SECTION_SIZE);
+  if (groundIndices) {
+    for (let ly = 0; ly < groundIndices.length; ly += 1) {
+      values.fill(groundIndices[ly], ly << 8, (ly + 1) << 8);
     }
   }
-  const groundIndices: number[] = grounded
-    ? FLAT_GROUND_LAYERS.map((name) => ensureName(name))
-    : [];
 
-  const values = new Uint16Array(JAVA_WORLD_SECTION_SIZE);
-  const topByColumn = new Uint16Array(256);
-  let hasNonAir = false;
-
-  for (let ly = 0; ly < CHUNK_SECTION_EDGE; ly += 1) {
-    for (let lz = 0; lz < CHUNK_SECTION_EDGE; lz += 1) {
-      for (let lx = 0; lx < CHUNK_SECTION_EDGE; lx += 1) {
-        let value = 0;
-        if (model && localToSection) {
+  const fillModelRows = (
+    modelIndex: number,
+    map: Uint16Array | null,
+    modelStartY: number,
+    localStartY: number,
+    rows: number,
+  ): void => {
+    if (modelIndex < 0 || !map) {
+      return;
+    }
+    const model = result.models[modelIndex] as GiantBlockModel | undefined;
+    if (!model) {
+      return;
+    }
+    const matched = model.matched;
+    for (let row = 0; row < rows; row += 1) {
+      const my = modelStartY + row;
+      const ly = localStartY + row;
+      const outRow = ly << 8;
+      for (let lz = 0; lz < CHUNK_SECTION_EDGE; lz += 1) {
+        const outBase = outRow | (lz << 4);
+        for (let lx = 0; lx < CHUNK_SECTION_EDGE; lx += 1) {
           // 模型 matched 索引顺序 x→y→z：(x*16 + y)*16 + z
-          const local = model.matched[(lx << 8) | (ly << 4) | lz];
-          value = localToSection[local] ?? 0;
+          const local = matched[(lx << 8) | (my << 4) | lz];
+          values[outBase | lx] = map[local];
         }
-        if (value === 0 && grounded && ly < FLAT_GROUND_LAYERS.length) {
-          value = groundIndices[ly];
-        }
-        if (value !== 0) {
-          hasNonAir = true;
-          const column = lx + (lz << 4);
-          if (ly + 1 > topByColumn[column]) {
-            topByColumn[column] = ly + 1;
-          }
-        }
-        // Java section 索引顺序 YZX：i = y*256 + z*16 + x
-        values[(ly << 8) | (lz << 4) | lx] = value;
+      }
+    }
+  };
+
+  fillModelRows(upperModelIndex, upperMap, 12, 0, 4);
+  fillModelRows(lowerModelIndex, lowerMap, 0, 4, 12);
+
+  for (let column = 0; column < 256; column += 1) {
+    const lx = column & 15;
+    const lz = column >> 4;
+    for (let ly = CHUNK_SECTION_EDGE - 1; ly >= 0; ly -= 1) {
+      if (values[(ly << 8) | (lz << 4) | lx] !== 0) {
+        topByColumn[column] = ly + 1;
+        break;
       }
     }
   }
@@ -231,16 +296,15 @@ function buildSectionTemplate(
     palette,
     data: palette.length > 1 ? packBlockStateIndices(values, palette.length) : undefined,
     topByColumn,
-    hasNonAir,
   };
 }
 
 function sectionTag(template: SectionTemplate, yIndex: number): NbtTag {
   const blockStates: NbtCompound = {
+    // 26.3 原版区块调色板：无属性方块直接写字符串（不写 Name/id 包装）
     palette: tagList(
-      TAG_COMPOUND,
-      // Java 26.3 方块状态 NBT 字段为 id（旧版 Name）
-      template.palette.map((name) => tagCompound({ id: tagString(name) })),
+      TAG_STRING,
+      template.palette.map((name) => tagString(name)),
     ),
   };
   if (template.data) {
@@ -262,6 +326,10 @@ function chunkNbtBytes(
   heightTop: Uint16Array,
 ): Uint8Array {
   const heightLongs = packHeightmap(heightTop);
+  const emptyPostProcessing = tagList(
+    TAG_LIST,
+    Array.from({ length: JAVA_WORLD_SECTION_COUNT }, () => tagList(TAG_END, [])),
+  );
   const chunk: NbtCompound = {
     DataVersion: tagInt(JAVA_WORLD_DATA_VERSION),
     xPos: tagInt(cx),
@@ -273,9 +341,18 @@ function chunkNbtBytes(
     isLightOn: tagByte(0),
     sections: tagList(TAG_COMPOUND, sections),
     Heightmaps: tagCompound({
+      OCEAN_FLOOR: tagLongArray(heightLongs),
+      MOTION_BLOCKING_NO_LEAVES: tagLongArray(heightLongs),
       MOTION_BLOCKING: tagLongArray(heightLongs),
       WORLD_SURFACE: tagLongArray(heightLongs),
     }),
+    structures: tagCompound({
+      starts: tagCompound({}),
+      References: tagCompound({}),
+    }),
+    PostProcessing: emptyPostProcessing,
+    block_ticks: tagList(TAG_COMPOUND, []),
+    fluid_ticks: tagList(TAG_COMPOUND, []),
     block_entities: tagList(TAG_COMPOUND, []),
   };
   return serializeNbt(chunk, false);
@@ -372,21 +449,47 @@ function buildLevelDat(
   return gzipBytes(serializeNbt(root, false));
 }
 
+/** 将 `FLAT_GROUND_LAYERS` 合并为 flat 生成器的 `layers`（同方块连续层合并高度）。 */
+function flatGeneratorLayers(): Array<{ block: string; height: number }> {
+  const layers: Array<{ block: string; height: number }> = [];
+  for (const block of FLAT_GROUND_LAYERS) {
+    const last = layers[layers.length - 1];
+    if (last && last.block === block) {
+      last.height += 1;
+    } else {
+      layers.push({ block, height: 1 });
+    }
+  }
+  return layers;
+}
+
 function buildWorldGenSettings(seed: bigint): Uint8Array {
   const root: NbtCompound = {
     data: tagCompound({
       seed: tagLong(seed),
-      generate_structures: tagByte(1),
+      // 不生成任何结构（村庄/要塞等），避免跨区块改写巨型结构
+      generate_structures: tagByte(0),
       bonus_chest: tagByte(0),
       dimensions: tagCompound({
         'minecraft:overworld': tagCompound({
           type: tagString('minecraft:overworld'),
           generator: tagCompound({
-            type: tagString('minecraft:noise'),
-            settings: tagString('minecraft:overworld'),
-            biome_source: tagCompound({
-              type: tagString('minecraft:multi_noise'),
-              preset: tagString('minecraft:overworld'),
+            type: tagString('minecraft:flat'),
+            settings: tagCompound({
+              biome: tagString('minecraft:plains'),
+              features: tagByte(0),
+              lakes: tagByte(0),
+              // 与存档底层 4 层地面完全一致：未写入区块生成的超平坦与导出的地面无缝衔接
+              layers: tagList(
+                TAG_COMPOUND,
+                flatGeneratorLayers().map((layer) =>
+                  tagCompound({
+                    block: tagString(layer.block),
+                    height: tagInt(layer.height),
+                  }),
+                ),
+              ),
+              structure_overrides: tagList(TAG_STRING, []),
             }),
           }),
         }),
@@ -424,8 +527,11 @@ function buildWorldGenSettings(seed: bigint): Uint8Array {
 export function checkJavaWorldLimits(result: GiantizeResult): string | null {
   const [sx, sy, sz] = result.sourceSize;
   const sourceVolume = sx * sy * sz;
-  if (sy > JAVA_WORLD_SECTION_COUNT) {
-    return `源结构高度 ${sy} 超过 Java 主世界 ${JAVA_WORLD_SECTION_COUNT} 个 section（${JAVA_WORLD_SECTION_COUNT * 16} 格）`;
+  if (sy > JAVA_WORLD_MAX_SOURCE_SECTIONS) {
+    return (
+      `源结构高度 ${sy} 超过 Java 超平坦存档上限 ${JAVA_WORLD_MAX_SOURCE_SECTIONS} 个 section` +
+      `（${JAVA_WORLD_MAX_SOURCE_SECTIONS * 16} 格；基座 y=${JAVA_WORLD_STRUCTURE_BASE_Y} 起）`
+    );
   }
   if (sourceVolume > MAX_JAVA_SAVE_SOURCE_VOLUME) {
     return (
@@ -462,66 +568,63 @@ export async function buildJavaWorldSave(
   const timestampSeconds = Math.floor(nowMs / 1000);
   const seed = typeof options.seed === 'bigint' ? options.seed : BigInt(options.seed ?? 0);
 
-  // 每个唯一模型的 section 模板（普通过 / 含最底层地面）
-  const templateCache = new Map<string, SectionTemplate>();
-  const getModelTemplate = (modelIndex: number, grounded: boolean): SectionTemplate => {
-    const key = `${modelIndex}:${grounded ? 1 : 0}`;
-    let template = templateCache.get(key);
-    if (!template) {
-      template = buildSectionTemplate(result.models[modelIndex], grounded);
-      templateCache.set(key, template);
-    }
-    return template;
-  };
-  const groundTemplate = buildSectionTemplate(null, true);
-
   const totalChunks = sx * sz;
   const regionMap = new Map<string, { rx: number; rz: number; chunks: ChunkPayload[] }>();
   let doneChunks = 0;
   let sectionCount = 0;
+  // 每个区块各源层对应的模型下标（-1 表示空气格）
+  const layerModelIndices = new Int32Array(sy);
 
   for (let cx = 0; cx < sx; cx += 1) {
     for (let cz = 0; cz < sz; cz += 1) {
+      for (let srcY = 0; srcY < sy; srcY += 1) {
+        layerModelIndices[srcY] = result.cellModelIndex[(cx * sy + srcY) * sz + cz];
+      }
       const sections: NbtTag[] = [];
       const heightTop = new Uint16Array(256);
-      for (let srcY = 0; srcY < sy; srcY += 1) {
-        const cellIndex = (cx * sy + srcY) * sz + cz;
-        const modelIndex = result.cellModelIndex[cellIndex];
-        const grounded = srcY === 0;
-        let template: SectionTemplate | null = null;
-        if (modelIndex >= 0) {
-          template = getModelTemplate(modelIndex, grounded);
-        } else if (grounded) {
-          template = groundTemplate;
+      // 写满 24 个 section（Y=-4..19）：未占用层用空气补齐，避免加载器把缺失 section 当作未生成而补地形
+      for (let sectionOffset = 0; sectionOffset < JAVA_WORLD_SECTION_COUNT; sectionOffset += 1) {
+        const active = sectionOffset <= sy; // 0 = 底层地面+源层0下半；1..sy = 相邻两源层的上/下半
+        let template: SectionTemplate;
+        if (active) {
+          const lowerModelIndex = sectionOffset < sy ? layerModelIndices[sectionOffset] : -1;
+          const upperModelIndex = sectionOffset > 0 ? layerModelIndices[sectionOffset - 1] : -1;
+          template = buildChunkSection(
+            result,
+            lowerModelIndex,
+            upperModelIndex,
+            sectionOffset === 0,
+          );
+        } else {
+          template = EMPTY_SECTION_TEMPLATE;
         }
-        if (template === null || !template.hasNonAir) {
-          continue;
-        }
-        const yIndex = srcY + JAVA_WORLD_MIN_SECTION_Y;
+        const yIndex = JAVA_WORLD_MIN_SECTION_Y + sectionOffset;
         sections.push(sectionTag(template, yIndex));
         sectionCount += 1;
-        const baseHeight = srcY * CHUNK_SECTION_EDGE;
-        for (let column = 0; column < 256; column += 1) {
-          const height = baseHeight + template.topByColumn[column];
-          if (height > heightTop[column]) {
-            heightTop[column] = height;
+        if (active) {
+          const baseHeight = sectionOffset * CHUNK_SECTION_EDGE;
+          for (let column = 0; column < 256; column += 1) {
+            const height = baseHeight + template.topByColumn[column];
+            if (height > heightTop[column]) {
+              heightTop[column] = height;
+            }
           }
         }
       }
-      if (sections.length > 0) {
-        const nbt = chunkNbtBytes(cx, cz, sections, heightTop);
-        const compressed = zlibSync(nbt, { level: 4 });
-        const payload = makeChunkPayload(compressed);
-        const rx = cx >> 5;
-        const rz = cz >> 5;
-        const regionKey = `${rx},${rz}`;
-        let region = regionMap.get(regionKey);
-        if (!region) {
-          region = { rx, rz, chunks: [] };
-          regionMap.set(regionKey, region);
-        }
-        region.chunks.push({ cx, cz, payload });
+
+      // 每个区块都写出（最底层必有超平坦地面）
+      const nbt = chunkNbtBytes(cx, cz, sections, heightTop);
+      const compressed = zlibSync(nbt, { level: 4 });
+      const payload = makeChunkPayload(compressed);
+      const rx = cx >> 5;
+      const rz = cz >> 5;
+      const regionKey = `${rx},${rz}`;
+      let region = regionMap.get(regionKey);
+      if (!region) {
+        region = { rx, rz, chunks: [] };
+        regionMap.set(regionKey, region);
       }
+      region.chunks.push({ cx, cz, payload });
 
       doneChunks += 1;
       options.onProgress?.(doneChunks, totalChunks);
@@ -540,7 +643,7 @@ export async function buildJavaWorldSave(
 
   const spawnX = Math.floor(gx / 2);
   const spawnZ = Math.floor(gz / 2);
-  const spawnY = Math.min(319, JAVA_WORLD_MIN_Y + gy + 2);
+  const spawnY = Math.min(319, JAVA_WORLD_STRUCTURE_BASE_Y + gy + 2);
   const spawn: [number, number, number] = [spawnX, spawnY, spawnZ];
 
   const levelDat = buildLevelDat(options.levelName, spawn, nowMs);

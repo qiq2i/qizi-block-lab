@@ -43,7 +43,7 @@
             <tr><td>Output: Bedrock structure</td><td><code>.mcstructure</code></td><td>For Bedrock structure blocks, or as a <code>structures/</code> asset inside a behavior pack.</td></tr>
             <tr><td>Output: Java structure</td><td><code>.nbt</code></td><td>Java 26.3 structure format (DataVersion 5023); works with <code>place template</code>.</td></tr>
             <tr><td>Output: Bedrock save</td><td><code>.mcworld</code></td><td>LevelDB plus <code>level.dat</code>; unzip into Bedrock’s <code>minecraftWorlds</code> directory.</td></tr>
-            <tr><td>Output: Java save</td><td><code>.zip</code></td><td>Java 26.3 Anvil world (unzip into <code>saves</code>); each source block maps to one chunk section of 16³ giant space.</td></tr>
+            <tr><td>Output: Java save</td><td><code>.zip</code></td><td>Java 26.3 Anvil world (unzip into <code>saves</code>); overworld is vanilla superflat (bedrock/dirt/grass), the structure rests on y=-60, and each source block maps to 16³ of giant space.</td></tr>
           </tbody>
         </table>
       </div>
@@ -90,7 +90,7 @@
       </details>
       <details>
         <summary>Which versions can use the generated world saves?</summary>
-        <p>Bedrock saves target Bedrock 1.21.130 LevelDB semantics; Java saves use the Java 26.3 (DataVersion 5023 / Anvil) format. The Java 26.3 save archive contains <code>dimensions/minecraft/overworld/region/</code>, <code>level.dat</code>, <code>world_gen_settings.dat</code> and more; different minor versions may have compatibility differences.</p>
+        <p>Bedrock saves target Bedrock 1.21.130 LevelDB semantics; Java saves use the Java 26.3 (DataVersion 5023 / Anvil) format. The Java 26.3 save archive contains <code>dimensions/minecraft/overworld/region/</code>, <code>level.dat</code>, <code>world_gen_settings.dat</code> and more; the overworld is fixed to superflat (4 layers at y=-64..-61, with features/lakes/structures disabled) and the structure base sits at y=-60; every exported chunk writes all 24 sections marked complete so vanilla terrain never overwrites it. Different minor versions may have compatibility differences.</p>
       </details>
     </section>
 

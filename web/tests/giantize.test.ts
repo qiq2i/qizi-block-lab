@@ -30,7 +30,7 @@ import {
   buildGiantMcstructure,
   structureBlockLimitWarning,
 } from '../src/core/giantStructure';
-import { buildJavaWorldSave } from '../src/core/javaWorld';
+import { buildJavaWorldSave, JAVA_WORLD_SECTION_COUNT } from '../src/core/javaWorld';
 import { parseNbt, asCompound, asListItems, asString, asNumber, plainValue } from '../src/core/nbt';
 import { gunzipSync, unzipSync, unzlibSync } from 'fflate';
 import { parseMcstructure } from '../src/core/mcstructure';
@@ -321,7 +321,7 @@ describe('Java 26.3 世界存档生成', () => {
     });
     expect(built.chunkCount).toBe(10 * 7);
     expect(built.regionCount).toBe(1);
-    expect(built.spawn).toEqual([80, 98, 56]);
+    expect(built.spawn).toEqual([80, 102, 56]);
     expect(Object.keys(built.files).sort()).toEqual([
       'data/minecraft/world_gen_settings.dat',
       'dimensions/minecraft/overworld/region/r.0.0.mca',
@@ -350,7 +350,7 @@ describe('Java 26.3 世界存档生成', () => {
     expect(asString(version.Series)).toBe('main');
     const spawn = asCompound(data.spawn, 'spawn');
     expect(asString(spawn.dimension)).toBe('minecraft:overworld');
-    expect(plainValue(spawn.pos)).toEqual([80, 98, 56]);
+    expect(plainValue(spawn.pos)).toEqual([80, 102, 56]);
     const difficulty = asCompound(data.difficulty_settings, 'difficulty_settings');
     expect(asString(difficulty.difficulty)).toBe('normal');
 
@@ -358,11 +358,30 @@ describe('Java 26.3 世界存档生成', () => {
     const wgRoot = parseNbt(gunzipSync(built.files['data/minecraft/world_gen_settings.dat']), false);
     const wg = asCompound(wgRoot.data, 'data');
     expect(asNumber(wg.seed)).toBe(12345);
+    expect(asNumber(wg.generate_structures)).toBe(0);
     const dims = asCompound(wg.dimensions, 'dimensions');
     for (const key of ['minecraft:overworld', 'minecraft:the_nether', 'minecraft:the_end'] as const) {
       const dim = asCompound(dims[key], key);
       expect(asString(dim.type)).toBe(key);
     }
+    // 主世界固定为 26.3 原版超平坦（4 层，同底层地面）；无特征/湖泊/结构
+    const overworld = asCompound(dims['minecraft:overworld'], 'overworld');
+    const generator = asCompound(overworld.generator, 'generator');
+    expect(asString(generator.type)).toBe('minecraft:flat');
+    const flat = asCompound(generator.settings, 'flat settings');
+    expect(asString(flat.biome)).toBe('minecraft:plains');
+    expect(asNumber(flat.features)).toBe(0);
+    expect(asNumber(flat.lakes)).toBe(0);
+    expect(asListItems(flat.structure_overrides, 'structure_overrides')).toEqual([]);
+    const flatLayers = asListItems(flat.layers, 'flat layers').map((layerTag) => {
+      const layer = asCompound(layerTag, 'flat layer');
+      return { block: asString(layer.block), height: asNumber(layer.height) };
+    });
+    expect(flatLayers).toEqual([
+      { block: 'minecraft:bedrock', height: 1 },
+      { block: 'minecraft:dirt', height: 2 },
+      { block: 'minecraft:grass_block', height: 1 },
+    ]);
 
     // 区域文件：8KiB 头、区块 zlib 压缩、完整状态与区块 NBT 字段
     const region = built.files['dimensions/minecraft/overworld/region/r.0.0.mca'];
@@ -392,16 +411,24 @@ describe('Java 26.3 世界存档生成', () => {
       expect(asNumber(chunkRoot.yPos)).toBe(-4);
       const sectionItems = asListItems(chunkRoot.sections, 'sections');
       totalSections += sectionItems.length;
-      for (const sectionTag of sectionItems) {
+      // 完整 24 个 section（Y=-4..19），缺一不可（防止加载器补地形）
+      expect(sectionItems.length).toBe(JAVA_WORLD_SECTION_COUNT);
+      expect(asListItems(chunkRoot.PostProcessing, 'PostProcessing').length).toBe(
+        JAVA_WORLD_SECTION_COUNT,
+      );
+      expect(asListItems(chunkRoot.block_ticks, 'block_ticks')).toEqual([]);
+      expect(asListItems(chunkRoot.fluid_ticks, 'fluid_ticks')).toEqual([]);
+      const chunkStructures = asCompound(chunkRoot.structures, 'structures');
+      expect(chunkStructures.starts).toBeDefined();
+      expect(chunkStructures.References).toBeDefined();
+      for (const [sectionIndex, sectionTag] of sectionItems.entries()) {
         const section = asCompound(sectionTag, 'section');
-        expect(asNumber(section.Y)).toBeGreaterThanOrEqual(-4);
+        expect(asNumber(section.Y)).toBe(-4 + sectionIndex);
         const blockStates = asCompound(section.block_states, 'block_states');
-        const palette = asListItems(blockStates.palette, 'palette').map((entry) => {
-          const compound = asCompound(entry, 'palette entry');
-          // Java 26.3 方块状态字段为 id（旧版 Name）
-          expect(compound.Name).toBeUndefined();
-          return asString(compound.id);
-        });
+        // 26.3 原版区块调色板：无属性方块为纯字符串
+        const palette = asListItems(blockStates.palette, 'palette').map((entry) =>
+          asString(entry),
+        );
         const dataArray = blockStates.data;
         const counts = new Array<number>(palette.length).fill(0);
         if (dataArray === undefined) {
@@ -433,17 +460,25 @@ describe('Java 26.3 世界存档生成', () => {
         expect(plainValue(asListItems(biomes.palette, 'biome palette')[0])).toBe('minecraft:plains');
       }
       const heightmaps = asCompound(chunkRoot.Heightmaps, 'Heightmaps');
-      expect((heightmaps.MOTION_BLOCKING.value as bigint[]).length).toBe(37);
-      expect((heightmaps.WORLD_SURFACE.value as bigint[]).length).toBe(37);
+      for (const name of [
+        'OCEAN_FLOOR',
+        'MOTION_BLOCKING_NO_LEAVES',
+        'MOTION_BLOCKING',
+        'WORLD_SURFACE',
+      ] as const) {
+        expect((heightmaps[name].value as bigint[]).length).toBe(37);
+      }
     }
     expect(chunkCount).toBe(70);
     expect(totalSections).toBe(built.sectionCount);
-    // 非空气方块 = 巨型结构占用 + 底层补的超平坦地面（模型非空处优先）
+    expect(built.sectionCount).toBe(70 * JAVA_WORLD_SECTION_COUNT);
+    // 非空气方块 = 巨型结构（基座 y=-60，坐在地面上）+ 每区块底层 4 层超平坦地面（4×256）
     const groundBlocks = (blocks.get('minecraft:bedrock') ?? 0)
       + (blocks.get('minecraft:dirt') ?? 0)
       + (blocks.get('minecraft:grass_block') ?? 0);
-    expect(nonAirBlocks).toBe(result.occupiedVoxels + groundBlocks);
-    expect(nonAirBlocks).toBeGreaterThan(result.occupiedVoxels);
+    const expectedGround = 4 * 256 * 70;
+    expect(nonAirBlocks).toBe(result.occupiedVoxels + expectedGround);
+    expect(groundBlocks).toBe(expectedGround);
     expect(blocks.get('minecraft:lime_wool')).toBe(55836);
     expect(built.zipBytes.length).toBeLessThan(1_000_000);
   });
@@ -459,7 +494,7 @@ describe('Java 26.3 世界存档生成', () => {
     expect(built.regionCount).toBe(1);
     expect(built.files['dimensions/minecraft/overworld/region/r.0.0.mca'].length % 4096).toBe(0);
     expect(built.zipBytes.length).toBeLessThan(3_000_000);
-    expect(built.sectionCount).toBe(result.grid.voxelCount);
+    expect(built.sectionCount).toBe(224 * JAVA_WORLD_SECTION_COUNT);
   });
 });
 
@@ -521,7 +556,7 @@ describe('Java 26.3 结构输入（26.3.nbt）统一转化', () => {
     });
     expect(javaWorld.chunkCount).toBe(16);
     expect(javaWorld.regionCount).toBe(1);
-    expect(javaWorld.spawn).toEqual([32, 2, 32]);
+    expect(javaWorld.spawn).toEqual([32, 6, 32]);
     expect(javaWorld.zipBytes.length).toBeLessThan(200_000);
     const levelRoot = parseNbt(gunzipSync(javaWorld.levelDatBytes), false);
     expect(asNumber(asCompound(levelRoot.Data).DataVersion)).toBe(5023);

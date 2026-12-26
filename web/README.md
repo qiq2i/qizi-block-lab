@@ -32,6 +32,12 @@ Minecraft 结构与方块工具集（TypeScript + Vite + Three.js）。当前站
 等距方块图标（顶/南/东三面，按朝向加明暗与描边；移动端 34×39），名称旁同时显示匹配体素颜色圆点 + HEX 徽章
 （悬停显示 `rgb(...)`）；贴图未加载时回退为匹配体素颜色纯色立方体；筛选、中英与深浅主题同步适配。
 
+**Java 26.3 世界存档**（`core/javaWorld.ts`）：主世界写为原版超平坦 `minecraft:flat`（`bedrock×1 + dirt×2 + grass_block×1`，
+`features/lakes=0`、`structure_overrides=[]`、`generate_structures=0`），模型基座在 y=-60（4 层地面 y=-64..-61 之上，脚踩 y=-60，不再被地面埋住）；
+每个源层跨两个 section 写入（下 12 行 + 上 4 行，模型优先于地面）；每个区块写满 24 个 section、`Status=full`，
+补齐 26.3 的 `PostProcessing` / `structures` / `block_ticks` / `fluid_ticks` 与四张 `Heightmaps`，无属性调色板用字符串；
+未写入区块由超平坦生成器生成同款地面，配合完整区块数据避免原版地形覆盖模型。Java 源结构高度上限为 23 个 section。
+
 ## 语言设置（简体中文 / English）
 
 - 顶栏语言下拉（`#lang-select`）：**默认中文**，选择写入 `localStorage: blocklab-lang`（未选择时不跟随浏览器语言）；

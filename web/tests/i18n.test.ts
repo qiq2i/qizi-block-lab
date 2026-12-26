@@ -119,8 +119,10 @@ describe('语言切换基础行为', () => {
     ).toBe(
       'Exceeds the Bedrock Edition structure block limit 64×384×64 (X 80 > 64, Y 400 > 384); the file is still exported, but may not load in a structure block in-game',
     );
-    expect(t('源结构高度 30 超过 Java 主世界 24 个 section（384 格）')).toBe(
-      "Source structure height 30 exceeds the Java overworld's 24 sections (384 blocks)",
+    expect(
+      t('源结构高度 24 超过 Java 超平坦存档上限 23 个 section（368 格；基座 y=-60 起）'),
+    ).toBe(
+      'Source structure height 24 exceeds the Java superflat save limit of 23 sections (368 blocks; structure base y=-60)',
     );
     expect(t('JSON 解析失败：Unexpected token')).toBe('Failed to parse JSON: Unexpected token');
     // 未收录的中文原样回退

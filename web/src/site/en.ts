@@ -182,9 +182,9 @@ export const EN_PATTERNS: readonly EnPattern[] = [
       `Exceeds the ${edition === 'Java 版' ? 'Java Edition' : 'Bedrock Edition'} structure block limit ${x}×${y}×${z} (${over.replace(/、/g, ', ')}); the file is still exported, but may not load in a structure block in-game`,
   ],
   [
-    /^源结构高度 (\d+) 超过 Java 主世界 (\d+) 个 section（(\d+) 格）$/,
-    (height, sections, blocks) =>
-      `Source structure height ${height} exceeds the Java overworld's ${sections} sections (${blocks} blocks)`,
+    /^源结构高度 (\d+) 超过 Java 超平坦存档上限 (\d+) 个 section（(\d+) 格；基座 y=(-?\d+) 起）$/,
+    (height, sections, blocks, baseY) =>
+      `Source structure height ${height} exceeds the Java superflat save limit of ${sections} sections (${blocks} blocks; structure base y=${baseY})`,
   ],
   [
     /^源结构 (\d+)×(\d+)×(\d+)（([\d,]+) 源格）超过浏览器内 Java 存档生成上限 ([\d,]+) 源格$/,

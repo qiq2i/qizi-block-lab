@@ -18,8 +18,8 @@ Python 参考实现已完成：Java 26.2 方块体素化、体素→方块结构
 门/活板门/十字植物/楼梯/栅栏/墙/床/告示牌等普通方块按状态显示真实形状，仅 barrier 等 5 个隐形方块隐藏）；匹配设置支持自定义禁用方块；
 选择输入卡内提供两个示例折叠：「原版硬编码方块示例」（6 组）与「更多示例：全部方块与状态变体」（全部可见方块 1189 种 + 门/活板门/楼梯/栅栏与墙/轴向/床/作物与红石 7 组，共 14 个内置 .nbt，点击自动切源结构预览）；
 结构文件按版本给出尺寸警告（Java 48³ / 基岩 64×384×64）；
-输出支持基岩 `.mcworld` 与 **Java 26.3 `.zip` 存档**（Anvil 区域 + 26.1+ 目录 + level.dat/world_gen_settings）；
-Java 结构 `.nbt` 与 Java 世界均为 **Java 26.3 格式**（DataVersion 5023、palette `id`/`properties`；旧 `Name`/`Properties` 结构仍可读）；
+输出支持基岩 `.mcworld` 与 **Java 26.3 `.zip` 存档**（Anvil 区域 + 26.1+ 目录 + level.dat/world_gen_settings；主世界为原版超平坦 `minecraft:flat` 4 层，模型基座 y=-60，区块写满 24 section + full，补全 26.3 字段，防原版地形覆盖）；
+Java 结构 `.nbt` 与世界区块均为 **Java 26.3 格式**（DataVersion 5023；结构 palette 用 `id`/`properties`，区块无属性调色板用字符串；旧 `Name`/`Properties` 结构仍可读）；
 基岩存档 WAL 末尾追加删除模板玩家数据 `~local_player`（mcdk 实测修复出生位置）；单测 `cd web && npm test`（117 项），说明见 `web/README.md`。
 **已部署（2026-12-25）**：GitHub 公开仓库 `qiq2i/qizi-block-lab`（`main`）→ GitHub Pages
 **https://qiq2i.github.io/qizi-block-lab/**；`.github/workflows/deploy-pages.yml` 在 push `web/**` 时用 Node 22 `npm ci && npm run build` 构建 `web/dist` 并 `deploy-pages`（CI 不跑 `npm test`：测试依赖本机 Python 与 `../26.2`）。本机推送：`git -c http.proxy=http://127.0.0.1:7897 push`（GCM 凭据已用 `git credential-manager github login --browser` 刷新；默认 env 代理 51468 连不上 github.com；WorkBuddy GitHub 连接器只能读、不能建仓）。

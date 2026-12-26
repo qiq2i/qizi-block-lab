@@ -192,3 +192,7 @@ npx vite preview --port 4190  # 或直接 python -m http.server --directory dist
 - 匹配方块构成面板图标（2026-12-26）：`#matched-body` 每行 Canvas 等距方块图标（原版贴图：非空 4,285 px / 315 色、40×46；移动端 34×39）
   + 匹配体素颜色圆点/HEX 徽章（`title` 含 rgb）；筛选后仍正常重绘；英文切换后表头/说明/徽章提示为英文；深色主题行分隔线/徽章背景适配；
   390px 移动端无横向溢出；`blockTextures.test.ts` 增加 301 个默认候选全部具备原版贴图 tile 的断言；无头 Chrome 9 项全过、0 控制台错误。
+- Java 超平坦世界对齐（2026-12-26）：`giantize.test.ts` 断言 `world_gen_settings` 为 `minecraft:flat`（4 层/无特征无湖泊无结构、`generate_structures=0`）、
+  每区块 24 个 section、`PostProcessing`/`structures`/ticks/四张 Heightmaps、字符串调色板、每区块 4×256 地面方块、spawn 改为 `y=-60+gy+2`；
+  26.3 服务端实测 `flat_test`（4×4×4 样例）：地面 bedrock/dirt/dirt/grass、模型基座 (0,-60,0)、空源格 -60 空气、跨 section 各带（y=-44/-32/-28/-12/0）
+  全部命中；外部区块（chunk 4,0）超平坦且 -60 空气；重载已保存世界后模型与地面保持（被模型覆盖的草方块按原版规则变为泥土）；0 错误。
