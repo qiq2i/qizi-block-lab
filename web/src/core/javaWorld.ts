@@ -83,8 +83,6 @@ const CHUNK_SECTION_EDGE = 16;
 export interface JavaWorldBuildOptions {
   /** level.dat 的 LevelName（如「巨大化fish1」） */
   levelName: string;
-  /** zip 内世界文件夹名（解压到 .minecraft/saves 后的目录名） */
-  folderName: string;
   /** 世界种子（默认 0） */
   seed?: bigint | number;
   /** 生成进度回调（按区块） */
@@ -98,7 +96,7 @@ export interface JavaWorldBuildOptions {
 export interface BuiltJavaWorld {
   /** 世界目录内文件（相对路径 → 字节，不含 zip 外层文件夹） */
   files: Record<string, Uint8Array>;
-  /** 可直接解压到 .minecraft/saves 的 zip（含外层世界文件夹） */
+  /** 可直接解压到 .minecraft/saves 下新文件夹的 zip（根目录直接是 level.dat / dimensions 等存档文件） */
   zipBytes: Uint8Array;
   levelDatBytes: Uint8Array;
   chunkCount: number;
@@ -653,11 +651,10 @@ export async function buildJavaWorldSave(
   files['data/minecraft/world_gen_settings.dat'] = buildWorldGenSettings(seed);
 
   const zippable: Record<string, [Uint8Array, { level: 0 | 4 }]> = {};
-  const prefix = options.folderName.replace(/^\/+|\/+$/g, '') || 'world';
   for (const [relativePath, bytes] of Object.entries(files)) {
-    // 区域文件已 zlib 压缩，ZIP 内直接存储（level 0）避免二次压缩耗时
+    // 区域文件已 zlib 压缩，ZIP 内直接存储（level 0）避免二次压缩耗时；zip 根直接放存档文件，不套外层世界文件夹
     const storeOnly = relativePath.endsWith('.mca');
-    zippable[`${prefix}/${relativePath}`] = [bytes, { level: storeOnly ? 0 : 4 }];
+    zippable[relativePath] = [bytes, { level: storeOnly ? 0 : 4 }];
   }
   const zipBytes = zipSync(zippable);
 

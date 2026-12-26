@@ -205,7 +205,8 @@
   模型基座由 y=-64 上移到 **y=-60**（坐在地面 y=-64..-61 上，不再被地面埋住），源层跨两个 section（12+4 行）组装；
   每区块写满 24 个 section + `Status=full` + `PostProcessing`/`structures`/`block_ticks`/`fluid_ticks`/四张 `Heightmaps`，
   无属性调色板改用原版字符串；Java 源高度上限相应为 23 个 section。真实 26.3 服务端实测（flat_test）：地面 4 层、模型基座/各层/跨 section、
-  外部区块超平坦与 `-60` 空气、重载后模型与地面均保持，无错误。
+  外部区块超平坦与 `-60` 空气、重载后模型与地面均保持，无错误。Java 存档 `.zip` 根目录直接是 `level.dat` / `dimensions/` 等存档文件（不再套外层世界文件夹，
+  `JavaWorldBuildOptions.folderName` 已移除）；解压到 `.minecraft/saves/` 下新建文件夹即可加载。
 - **Java 26.3 实机验证（2026-12-21，真实服务端）**：本机 `.minecraft/versions/26.3` + Mojang Java 25 运行时（HMCL 缓存）
   + 26.3 `server.jar` 无头服务端：
   - 生成的 Java 世界 zip（26.3 样例 16 区块、fish1 70 区块、jxfk_ck1 224 区块）解压后均被 26.3 服务端加载

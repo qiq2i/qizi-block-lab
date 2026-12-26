@@ -196,3 +196,4 @@ npx vite preview --port 4190  # 或直接 python -m http.server --directory dist
   每区块 24 个 section、`PostProcessing`/`structures`/ticks/四张 Heightmaps、字符串调色板、每区块 4×256 地面方块、spawn 改为 `y=-60+gy+2`；
   26.3 服务端实测 `flat_test`（4×4×4 样例）：地面 bedrock/dirt/dirt/grass、模型基座 (0,-60,0)、空源格 -60 空气、跨 section 各带（y=-44/-32/-28/-12/0）
   全部命中；外部区块（chunk 4,0）超平坦且 -60 空气；重载已保存世界后模型与地面保持（被模型覆盖的草方块按原版规则变为泥土）；0 错误。
+- Java 存档 zip 根目录（2026-12-26）：`giantize.test.ts` 断言 `unzipSync(zipBytes)` 的条目与 `built.files` 完全一致（`level.dat`、`dimensions/...mca` 等直接位于 zip 根，无 `fish1/` 外层文件夹）；帮助/下载提示同步。

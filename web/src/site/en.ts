@@ -160,8 +160,8 @@ export const EN_TPL: Record<string, string> = {
   '已生成 {0}.mcworld（{1}）· 世界名「巨大化{2}」· 出生点 (8, {3}, 8) · WAL {4}':
     'Generated {0}.mcworld ({1}) · world name "Giant {2}" · spawn (8, {3}, 8) · WAL {4}',
   '已下载 {0}.mcworld': 'Downloaded {0}.mcworld',
-  '已生成 {0}.zip（{1}）· Java 26.3 世界「巨大化{2}」· {3} 区块 / {4} 个区域文件 · 出生点 ({5}) · 解压到 .minecraft/saves/ 即可加载':
-    'Generated {0}.zip ({1}) · Java 26.3 world "Giant {2}" · {3} chunk(s) / {4} region file(s) · spawn ({5}) · unzip into .minecraft/saves/ to load',
+  '已生成 {0}.zip（{1}）· Java 26.3 世界「巨大化{2}」· {3} 区块 / {4} 个区域文件 · 出生点 ({5}) · zip 内直接是存档文件，解压到 .minecraft/saves/ 下的文件夹即可加载':
+    'Generated {0}.zip ({1}) · Java 26.3 world "Giant {2}" · {3} chunk(s) / {4} region file(s) · spawn ({5}) · the zip contains the save files directly; unzip into a folder under .minecraft/saves/ to load',
   '已下载 {0}.zip': 'Downloaded {0}.zip',
   '已生成 {0}.mcstructure（{1}）{2}': 'Generated {0}.mcstructure ({1}){2}',
   '已下载 {0}.mcstructure': 'Downloaded {0}.mcstructure',

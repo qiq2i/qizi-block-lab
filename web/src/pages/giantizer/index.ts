@@ -1503,7 +1503,6 @@ async function handleDownload(): Promise<void> {
       await yieldToUI();
       const built = await buildJavaWorldSave(state.result, {
         levelName: tr`巨大化${name}`,
-        folderName: name,
         onProgress: (done, total) => {
           outputProgressBar.style.width = `${Math.min(99, 2 + (done / total) * 96)}%`;
         },
@@ -1513,7 +1512,7 @@ async function handleDownload(): Promise<void> {
       setAlert(
         outputMsg,
         'success',
-        tr`已生成 ${name}.zip（${formatBytes(built.zipBytes.length)}）· Java 26.3 世界「巨大化${name}」· ${formatNumber(built.chunkCount)} 区块 / ${built.regionCount} 个区域文件 · 出生点 (${built.spawn.join(', ')}) · 解压到 .minecraft/saves/ 即可加载`,
+        tr`已生成 ${name}.zip（${formatBytes(built.zipBytes.length)}）· Java 26.3 世界「巨大化${name}」· ${formatNumber(built.chunkCount)} 区块 / ${built.regionCount} 个区域文件 · 出生点 (${built.spawn.join(', ')}) · zip 内直接是存档文件，解压到 .minecraft/saves/ 下的文件夹即可加载`,
       );
       showToast(tr`已下载 ${name}.zip`);
     } else if (kind === 'mcstructure') {

@@ -315,7 +315,6 @@ describe('Java 26.3 世界存档生成', () => {
     const nowMs = 1_734_350_000_000;
     const built = await buildJavaWorldSave(result, {
       levelName: '巨大化fish1',
-      folderName: 'fish1',
       seed: 12345,
       nowMs,
     });
@@ -331,10 +330,12 @@ describe('Java 26.3 世界存档生成', () => {
     ]);
     expect(Array.from(built.files['session.lock'])).toEqual([0xe2, 0x98, 0x83]);
 
-    // zip 内带世界文件夹前缀
-    const entries = Object.keys(readWorld(built));
-    expect(entries.some((name) => name === 'fish1/level.dat')).toBe(true);
-    expect(entries.some((name) => name === 'fish1/dimensions/minecraft/overworld/region/r.0.0.mca')).toBe(true);
+    // zip 根目录直接是存档文件（不套外层世界文件夹）
+    const entries = Object.keys(readWorld(built)).sort();
+    expect(entries).toEqual(Object.keys(built.files).sort());
+    expect(entries).toContain('level.dat');
+    expect(entries).toContain('dimensions/minecraft/overworld/region/r.0.0.mca');
+    expect(entries.some((name) => name.startsWith('fish1/'))).toBe(false);
 
     // level.dat：gzip NBT 大端
     const levelRoot = parseNbt(gunzipSync(built.levelDatBytes), false);
@@ -487,7 +488,6 @@ describe('Java 26.3 世界存档生成', () => {
     const result = await getJxfkResult();
     const built = await buildJavaWorldSave(result, {
       levelName: '巨大化jxfk_ck1',
-      folderName: 'jxfk_ck1',
       nowMs: 1_734_350_000_000,
     });
     expect(built.chunkCount).toBe(32 * 7);
@@ -551,7 +551,6 @@ describe('Java 26.3 结构输入（26.3.nbt）统一转化', () => {
     // Java 26.3 世界存档：4×4 源格 → 16 区块；出生点在结构上方中心
     const javaWorld = await buildJavaWorldSave(result, {
       levelName: '巨大化26.3',
-      folderName: 'test26_3',
       nowMs: 1_734_350_000_000,
     });
     expect(javaWorld.chunkCount).toBe(16);

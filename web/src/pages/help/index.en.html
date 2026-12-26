@@ -43,7 +43,7 @@
             <tr><td>Output: Bedrock structure</td><td><code>.mcstructure</code></td><td>For Bedrock structure blocks, or as a <code>structures/</code> asset inside a behavior pack.</td></tr>
             <tr><td>Output: Java structure</td><td><code>.nbt</code></td><td>Java 26.3 structure format (DataVersion 5023); works with <code>place template</code>.</td></tr>
             <tr><td>Output: Bedrock save</td><td><code>.mcworld</code></td><td>LevelDB plus <code>level.dat</code>; unzip into Bedrock’s <code>minecraftWorlds</code> directory.</td></tr>
-            <tr><td>Output: Java save</td><td><code>.zip</code></td><td>Java 26.3 Anvil world (unzip into <code>saves</code>); overworld is vanilla superflat (bedrock/dirt/grass), the structure rests on y=-60, and each source block maps to 16³ of giant space.</td></tr>
+            <tr><td>Output: Java save</td><td><code>.zip</code></td><td>Java 26.3 Anvil world; the zip root directly contains the save files (<code>level.dat</code>, <code>dimensions/</code>, etc.), unzip into a folder under <code>saves</code>. Overworld is vanilla superflat (bedrock/dirt/grass), the structure rests on y=-60, and each source block maps to 16³ of giant space.</td></tr>
           </tbody>
         </table>
       </div>
