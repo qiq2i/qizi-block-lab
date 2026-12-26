@@ -259,12 +259,15 @@ def build_examples() -> list[tuple[str, int]]:
         return states
 
     # 1) 全部可见方块：每种取一个合法变体（硬编码方块取 state_0，其余取变体表首项）
+    #    平放在 XZ 平面单层（y=0），避免竖着堆成 20 层导致巨型结构 Y=320 过高、存档放不下；
+    #    40×30 源格 → 巨型 640×16×480，高度仅 16 格。
     hidden_blocks = {"barrier", "bubble_column", "light", "moving_piston", "structure_void"}
     visible_blocks = [
         short_id for short_id in sorted(json.loads(BLOCK_COLORS_JSON.read_text(encoding="utf8")))
         if short_id not in hidden_blocks
     ]
-    all_grid_width, all_grid_height = 40, 20
+    all_grid_x = 40
+    all_grid_z = math.ceil(len(visible_blocks) / all_grid_x)
     all_items: list[tuple[int, int, int, str, dict[str, str]]] = []
     for index, short_id in enumerate(visible_blocks):
         if short_id in HARDCODED_STATE_SPECS:
@@ -272,12 +275,8 @@ def build_examples() -> list[tuple[str, int]]:
         else:
             keys = variant_keys.get(short_id, [])
             states = parse_variant_key(keys[0]) if keys else {}
-        layer = index // (all_grid_width * all_grid_height)
-        cell = index % (all_grid_width * all_grid_height)
-        row, col = divmod(cell, all_grid_width)
-        all_items.append((col, row, layer, f"minecraft:{short_id}", states))
-    layers = (len(visible_blocks) + all_grid_width * all_grid_height - 1) // (all_grid_width * all_grid_height)
-    examples["all_visible_blocks"] = ((all_grid_width, all_grid_height, layers), all_items)
+        all_items.append((index % all_grid_x, 0, index // all_grid_x, f"minecraft:{short_id}", states))
+    examples["all_visible_blocks"] = ((all_grid_x, 1, all_grid_z), all_items)
 
     # 2) 门：4 朝向 × 开/关 × 铰链左右（每扇含下半 + 上半，底部为空白地面）
     door_items: list[tuple[int, int, int, str, dict[str, str]]] = []

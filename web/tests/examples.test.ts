@@ -5,7 +5,8 @@
  * - 示例文件：14 个（6 个硬编码方块 + 全部可见方块 + 7 个状态变体）；
  * - 状态变体示例：门 / 活板门 / 楼梯 / 栅栏与墙 / 轴向 / 床 / 作物与红石，经与浏览器 Worker
  *   相同的 TS 体素化（GBM1 + 图集）完整管线运行，无回退，占用体素数固定；
- * - 全部可见方块：1189 种方块各有可解析的体素任务（无回退），完整管线占用 1,011,684 体素。
+ * - 全部可见方块：1189 种方块平放在 XZ 平面单层（40×1×30 源格 → 640×16×480 巨型），
+ *   各有可解析的体素任务（无回退），完整管线占用 1,011,684 体素，且满足 Java 存档尺寸限制。
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ import { parseStructure } from '../src/core/adapters';
 import { decodePng } from '../src/core/png';
 import { getHardcodedSafeName } from '../src/core/hardcodedState';
 import { giantizeStructure, matchVariantKey } from '../src/core/giantize';
+import { checkJavaWorldLimits } from '../src/core/javaWorld';
 import { resolveVoxelJob } from '../src/core/voxelWorkerClient';
 import { listQuadCount, parseGbmStore, voxelizeListToEntries } from '../src/core/voxelize';
 
@@ -152,7 +154,8 @@ describe('同类方块不同状态示例（aux / blockstate 属性）', () => {
 describe('全部可见方块示例', () => {
   it('1189 种方块（各取一个合法变体）均有可解析的体素任务，无未知方块', () => {
     const grid = loadExample('all_visible_blocks');
-    expect(grid.size).toEqual([40, 20, 2]);
+    // 平放 XZ 平面单层（y=0），40×30 源格，避免竖放导致 Y 过高、存档放不下
+    expect(grid.size).toEqual([40, 1, 30]);
     expect(grid.voxelCount).toBe(1189);
     const uniqueIds = new Set<string>();
     const missing: string[] = [];
@@ -178,6 +181,9 @@ describe('全部可见方块示例', () => {
     expect(result.fallbackBlocks).toEqual([]);
     expect(result.models.length).toBe(1189);
     expect(result.occupiedVoxels).toBe(1011684);
-    expect(result.giantSize).toEqual([640, 320, 32]);
+    // 平放后巨型尺寸 640×16×480（高度 16 格，远低于世界高度上限）
+    expect(result.giantSize).toEqual([640, 16, 480]);
+    expect(result.giantSize[1]).toBeLessThanOrEqual(24 * 16);
+    expect(checkJavaWorldLimits(result)).toBeNull();
   });
 });

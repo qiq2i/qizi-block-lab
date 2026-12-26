@@ -132,8 +132,8 @@ npx vite preview --port 4190  # 或直接 python -m http.server --directory dist
 - `tests/hardcodedVoxels.test.ts`（8 项）：`hardcodedState` 88 方块状态下标/安全名/大小写；基岩 hardcoded 状态恢复
   （箱子/铜傀儡 `cardinal_direction`、旧 aux 回退、`undyed_shulker_box`、水 `liquid_depth`、旗帜 `ground_sign_direction`）；
   6 个硬编码内置示例 `.nbt` 完整管线无回退且占用体素数为 18,544 / 16,224 / 6,688 / 5,516 / 6,807 / 7,584，全部 `state_<n>`。
-- `tests/examples.test.ts`（11 项）：选择输入卡内两个示例折叠（`hero-card` 内、aria 属性、14 个按钮与文件）；`all_visible_blocks`（1189 种、40×20×2、
-  全部有合法体素任务无未知、完整管线 1,011,684 体素/640×320×32）；7 组状态变体示例 TS 完整管线无回退（16,256 / 29,632 / 52,992 /
+- `tests/examples.test.ts`（11 项）：选择输入卡内两个示例折叠（`hero-card` 内、aria 属性、14 个按钮与文件）；`all_visible_blocks`（1189 种、平放 XZ 平面 40×1×30、
+  全部有合法体素任务无未知、完整管线 1,011,684 体素/640×16×480 且通过 Java 存档尺寸检查）；7 组状态变体示例 TS 完整管线无回退（16,256 / 29,632 / 52,992 /
   12,620 / 16,224 / 23,872 / 24,986）；楼梯 40 状态/24 份几何差异、红石线 8 形状。
 - `tests/voxelize.test.ts`（8 项）：PNG 解码（512×2048 RGBA）与 GBM1 头部；**34+ 硬编码状态与 Python 缓存逐字节一致**；
   861 硬编码状态几何/体素非空；普通方块实心 1352 外壳、台阶 872、栅栏柱 200、薄片/幼苗回退采样；1189 可见方块默认模型非空；
@@ -186,6 +186,6 @@ npx vite preview --port 4190  # 或直接 python -m http.server --directory dist
   路由往返 keepAlive 保留结果；取消按钮中止并可重跑；390px 移动端四页面无横向溢出；全程 0 个 `/api` 请求、0 控制台错误。
 - 示例折叠/新增示例冒烟（2026-12-25 续）：两个折叠都在 `hero-card` 内、默认收起，展开后 6+8 个按钮；7 组状态示例无回退（占用 16,256 /
   29,632 / 52,992 / 12,620 / 16,224 / 23,872 / 24,986）；`all_visible_blocks` 1,189 方块/模型/唯一状态、15,970 面、1,011,684 体素、
-  640×320×32、约 5.2s、无回退；0 `/api` 请求、0 控制台错误。
+  640×16×480（平放单层，高度 16 格）、约 5.2s、无回退；0 `/api` 请求、0 控制台错误。
 - Python 端 `GiantBlockFactory` 缺变体时也会调用 `tools/gen_web_voxels.generate_requests` 生成到 `web/.cache/voxels`
   （`GIANT_VOXEL_CACHE` 可覆盖），因此 `main.py mcstructure fish1/jxfk_ck1 --save` 与 `tools/verify_save.py` 在无 data/voxels 变体时仍可用。

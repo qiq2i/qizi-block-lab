@@ -60,7 +60,7 @@ npm test          # Vitest 117 项
 工具页「选择输入」卡底部有两个折叠面板（`data-fold-toggle`，默认收起、支持键盘与 `aria-expanded`/`aria-controls`）：
 
 - **原版硬编码方块示例**：箱子族 / 潜影盒 / 旗帜 / 头颅 / 铜傀儡雕像 / 其他（6 组）；
-- **更多示例：全部方块与状态变体**：`all_visible_blocks`（全部 1189 种可见方块，大型示例，处理约 5s、占用约 101 万体素）；
+- **更多示例：全部方块与状态变体**：`all_visible_blocks`（全部 1189 种可见方块，大型示例，平放 XZ 平面单层 40×1×30，巨型高度仅 16 格，处理约 5s、占用约 101 万体素）；
   门（4 朝向 × 开/关 × 铰链 × 上下半）、活板门（朝向 × 开/关 × 上下半 + 地板）、楼梯（4 朝向 × 上下半 × 5 形状）、
   栅栏 16 连接 + 墙 8 代表、轴向方块（原木/干草块/石英柱/玄武岩 axis=x/y/z）、床（16 色 × 头/脚）、
   作物 8 阶段 + 堆肥桶 8 级 + 红石线 8 种连接。
@@ -113,7 +113,7 @@ D:/Program/python/3.13.2/python tools/build_web_data.py
 - `web/src/data/block_models.json`（120KB）+ `web/public/data/block-models.bin`（GBM1，约 4.68MB）：1189 个方块 / 7418 部件 /
   13348 变体列表 / 96,104 四边形真实模型几何（含全部 88 个硬编码方块，`tools/block_models_baker.py` + `tools/hardcoded_block_models.py` 烘焙）；
 - `web/public/examples/*.nbt`：14 个内置示例结构——选择输入卡内两个折叠一键加载并切源结构预览：
-  ① 原版硬编码方块 6 组（`hardcoded_*`）；② 全部可见方块 `all_visible_blocks`（1189 种各取合法变体，40×20×2）+ 7 组同类不同状态：
+  ① 原版硬编码方块 6 组（`hardcoded_*`）；② 全部可见方块 `all_visible_blocks`（1189 种各取合法变体，平放 XZ 平面 40×1×30）+ 7 组同类不同状态：
   `state_doors`、`state_trapdoors`、`state_stairs`、`state_connections`、`state_axes`、`state_beds`、`state_growth_redstone`；
 - `web/public/save-template/`：基岩 `.mcworld` 存档模板。
 
@@ -139,7 +139,7 @@ npm run build        # 类型检查 + 构建（产物 dist/，纯静态）
   铜傀儡雕像/陶罐/潮涌核心/末地传送门/流体等真实模型几何；
 - `tests/examples.test.ts`（11 项）：选择输入卡内两个折叠及 14 个 `.nbt` 按钮；7 组状态示例 TS 完整管线无回退（占用 16,256 / 29,632 /
   52,992 / 12,620 / 16,224 / 23,872 / 24,986）；楼梯 40 状态/24 份几何；`all_visible_blocks` 1189 种全部有合法体素任务、无回退、
-  1,011,684 体素 / 640×320×32；
+  1,011,684 体素 / 640×16×480（通过 Java 存档尺寸检查）；
 - `tests/hardcodedVoxels.test.ts`（8 项）：88 硬编码方块状态表 / `state_<n>` 混合进制 / 基岩状态恢复；6 个硬编码内置示例完整管线
   无回退，占用 18,544 / 16,224 / 6,688 / 5,516 / 6,807 / 7,584 体素；
 - `tests/voxelize.test.ts`（8 项）：PNG 解码（512×2048 RGBA）、GBM1 头部、**34+ 个硬编码状态与 Python 缓存逐字节一致**、
