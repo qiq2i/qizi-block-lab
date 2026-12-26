@@ -173,18 +173,4 @@ npm run build        # 类型检查 + 构建（产物 dist/，纯静态）
 - 多语言：切换语言会重建当前页面（工具页结果清空并自动重跑默认输入）；英文模式下极少数未配正则的底层核心报错保留中文原文。
 - 实机验证记录见 `docs/TESTING.md` 第 5 节（mcdk 基岩 1.21.130 与 Java 26.3 服务端；未做 Java 26.3 客户端 GUI 与移动端真机验证）。
 
-## 相关项目与声明
-
-调研（2026-12-25）未发现与本工具完整重合的现成项目："任意结构 → 每个方块 16³ 巨型化 → 直出基岩 / Java 存档"尚未见到。
-最接近的参考：
-
-- [VoxelBlockMC](https://www.planetminecraft.com/project/voxelblockmc)：1185 个 16:1 巨型方块的 Litematica 静态蓝图库（Java only、空心、像素画整块取色），不是转换器；
-- [ObjToSchematic](https://github.com/LucasDower/ObjToSchematic)：外部 3D 模型 → 体素化 → 颜色匹配 → 导出结构（技术路线相近，不做方块模型体素化与结构巨型化）；
-- [Shulkr](https://www.shulkr.com/convert) / [minecraftmaps](https://www.minecraftmaps.com/tools/structure-converter) 等：结构与格式互转，仅与"结构互转"重叠；
-- [Bloxelizer](https://bloxelizer.com)、[Chunker](https://github.com/HiveGamesOSS/Chunker)、[misode/mcmeta](https://github.com/misode/mcmeta)：相邻工具 / 数据参考。
-
-本工具差异：原版方块模型 + 硬编码方块真实模型 → 16³ 体素化；任意结构批量巨型化；一次输出基岩 `.mcstructure` / Java `.nbt`（26.3）/ 基岩 `.mcworld` / Java 26.3 世界 zip；浏览器内纯静态完成。
-
-完整对比表与声明见根目录 `README.md` 的「相关项目与定位（Prior art）」：本项目独立实现，非官方 Minecraft 产品，与 Mojang Studios / Microsoft / 网易无关，仅用于学习与非商业用途；Minecraft 贴图与模型数据版权归 Mojang Studios 所有，仅用于渲染预览，收到权利人通知即移除相关资产。
-
 历史路线图与详细模块映射见 `docs/STATUS.md`、`docs/TESTING.md`、`docs/ARCHITECTURE.md`。

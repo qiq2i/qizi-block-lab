@@ -8,8 +8,7 @@
 统一 IR 以 Java 版命名为主，输入/输出均支持 Java 版与基岩版（结构文件、基岩 `.mcworld` 与 Java 26.3 世界存档）。
 
 **在线站点（GitHub Pages）**：https://qiq2i.github.io/qizi-block-lab/ —— 站点品牌「棋孜方块工坊 Qizi Block Lab」，
-全部在浏览器本地运行、不上传文件；推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建 `web/dist` 并发布
-（国内访问 `github.io` 可能不稳定，后续可加腾讯云镜像）。
+全部在浏览器本地运行、不上传文件；推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建 `web/dist` 并发布。
 
 ## 环境与依赖
 
@@ -107,46 +106,9 @@ py tools/verify_save.py            # 校验 output/saves/fish1
 - `docs/STATUS.md` —— 当前完成度、已知限制、Web 版路线图。
 - `docs/TESTING.md` —— 单测/校验命令与 Windows 基岩版实机测试流程与现状。
 
-## 相关项目与定位（Prior art）
-
-调研日期 2026-12-25（公开网页 / GitHub / Planet Minecraft / Modrinth 检索，未穷尽 GitHub 站内代码搜索）。
-结论：**没有找到与本项目完整重合的现成工具**——"任意结构 → 每个方块 16³ 巨型化 → 直出基岩 / Java 存档"
-这一整套尚未见到；但各子环节都有成熟先例，其中 VoxelBlockMC 的概念最接近。
-
-| 项目 | 性质 | 与本项目的关系 / 差异 |
-|---|---|---|
-| [VoxelBlockMC](https://www.planetminecraft.com/project/voxelblockmc)（MrSilver172，v1.5.1，2026-12 更新） | 16:1 巨型方块蓝图库：1185 个 16×16×16 空心方块，Litematica `.litematic`，Java only | **概念最接近**（资产数与我们的 1189 个模型相当）。但它是静态资产库而非转换器：无任意结构批量巨型化、无基岩版/存档输出；用像素画生成器整块取色（作者自述偏暗、不够还原），不处理硬编码方块模型 |
-| [ObjToSchematic](https://github.com/LucasDower/ObjToSchematic)（BSD-3-Clause，528★；[在线版](https://objtoschematic.com)） | 3D 模型（OBJ/GLB/PNG）→ 体素化 → 按原版图集最近色匹配 → 导出 `.schem` / `.litematic` / `.nbt`；浏览器 WASM + 模组 | 技术路线相近（体素化 + 颜色匹配 + 浏览器内），但输入是**外部 3D 模型**而非原版方块模型；不做结构级批量巨型化与存档生成；其"贴图使用遵循 Mojang Brand and Assets Guidelines"的声明写法可参考 |
-| [Bloxelizer](https://bloxelizer.com) | 模型 / 图片 → 方块、格式互转、`.mcworld` 导出（免费 + Pro） | 商业在线工具，无原版方块模型体素化与结构巨型化 |
-| [Shulkr 转换器](https://www.shulkr.com/convert) | 浏览器内 `.litematic` / `.schem` / `.nbt` / `.mcstructure` 互转 | 仅与"结构互转"重叠 |
-| [minecraftmaps 结构转换](https://www.minecraftmaps.com/tools/structure-converter)、[BuildSchematics](https://buildschematics.com/schematics/convert) | 在线结构格式互转（Java ↔ 基岩） | 仅与"结构互转"重叠 |
-| [nbt-to-mcstructure-web](https://github.com/rukiroki/nbt-to-mcstructure-web) | 纯前端 Java `.nbt` → 基岩 `.mcstructure` | 仅与"结构互转"重叠 |
-| [bedrock-nbt-editor](https://github.com/w1zardz/bedrock-nbt-editor)（MIT） | 浏览器 NBT 编辑器：`level.dat`、`.mcstructure`、`.schem`、`.nbt` | 相邻工具（NBT 查看/编辑） |
-| [Chunker](https://github.com/HiveGamesOSS/Chunker) / [Amulet](https://www.amuletmc.com) | 桌面端 Java ↔ 基岩世界互转 / 编辑 | 不做方块体素化与巨型化 |
-| [misode/mcmeta](https://github.com/misode/mcmeta) + [generators](https://misode.github.io/generators/) | MC 生成数据 / 资产分支与在线生成器；公开托管含纹理图集，附非官方声明 | 数据与参考来源，非同类工具 |
-| Huge Structure Blocks / Better Structure Block / Megastructure block | 模组：放大**结构方块尺寸上限**（512 格 / 分区块存储） | 与"把方块放大 16 倍"无关，仅名字相近 |
-
-**本项目的差异点**
-
-1. 输入是**原版方块模型 + blockstate**：按实际模型面几何与贴图体素化为 16³ RGB，再最近色匹配为完整方块；不是外部 3D 模型，也不是 2D 整图取色。
-2. **结构级批量巨型化**：任意 `.mcstructure` / `.nbt` 结构里的每个方块自动替换为对应 16³ 巨型方块（VoxelBlockMC 只有预烘焙资产库）。
-3. **硬编码方块真实模型**：88 个方块 / 861 状态（箱子族、潜影盒、门、活板门、床、栅栏/墙、旗帜、头颅、铜傀儡雕像、陶罐、潮涌核心、传送门、流体等）接入体素化与状态匹配。
-4. **一次产出四类可玩产物**：基岩 `.mcstructure` / Java `.nbt`（26.3，DataVersion 5023）/ 基岩 `.mcworld` 存档 / Java 26.3 世界 zip。
-5. **纯静态、浏览器内完成**：Worker 体素化，无后端、不上传文件。
-
-**声明**：本项目为独立实现，未复用上述项目代码；非官方 Minecraft 产品，与 Mojang Studios / Microsoft / 网易无关，仅用于学习与非商业用途。
-Minecraft 贴图与模型数据版权归 Mojang Studios 所有，仅用于渲染预览；收到权利人通知即移除相关资产。
-**代码采用 MIT License（见 [`LICENSE`](LICENSE)）；Minecraft 相关素材不在 MIT 范围内（见 [`NOTICE`](NOTICE)）。**
-
 ## 许可协议
 
 - **代码（MIT）**：`giant_block/`、`main.py`、`tools/*.py`、`tests/`、`web/src/` 下的 TS/HTML、`web/index.html`、`web/tests/`、`.github/`、`docs/`、脚本等自写内容采用 **MIT License**，全文见 [`LICENSE`](LICENSE)。
 - **Minecraft 素材（不在 MIT 范围内）**：`web/public/data/block-atlas.png`、`web/public/data/block-models.bin`、`web/src/data/*.json`（颜色/变体/模型/贴图映射等派生数据）、`web/public/examples/*.nbt`、`web/public/save-template/**`、`tools/data/hardcoded_models.json`、`data/voxels/*.json`、`dev/test_textures/*` 等版权归 Mojang Studios / Microsoft，仅用于本地预览与格式转换、随仓库分发仅为运行本站所必需；详见 [`NOTICE`](NOTICE)，收到权利人通知即移除。
 - **第三方依赖**：`three`、`fflate`、`Vite`、`Vitest`（MIT），`TypeScript`（Apache-2.0）等，见 `web/package.json` 与各自许可证。
-
-## 外部参考
-
-- Java 版 Wiki：https://zh.minecraft.wiki/
-- Java 方块 id 查询：https://mcid.lingningyu.cn/
-- 基岩版 Creator 文档：https://learn.microsoft.com/en-us/minecraft/creator/?view=minecraft-bedrock-stable
-- 工坊参考源码（状态映射原型）：`../参考信息/网易我的世界组件-巨型方块工坊/.../NeteaseServerSystem.py`
+- **声明**：本项目为独立实现，非官方 Minecraft 产品，与 Mojang Studios / Microsoft / 网易无关，仅用于学习与非商业用途。
