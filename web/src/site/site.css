@@ -905,8 +905,22 @@ body {
 :root[data-theme='dark'] .dropzone,
 :root[data-theme='dark'] .option-card,
 :root[data-theme='dark'] .btn:not(.primary):not(.ghost),
-:root[data-theme='dark'] .table tbody tr:hover {
+:root[data-theme='dark'] .table tbody tr:hover,
+:root[data-theme='dark'] .matched-color {
   background: #0f1915;
+}
+
+:root[data-theme='dark'] .matched-color-dot {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme='dark'] .matched-row .block-icon {
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+}
+
+:root[data-theme='dark'] .table td {
+  border-bottom-color: var(--line);
 }
 
 :root[data-theme='dark'] .text-input,

@@ -1,10 +1,14 @@
 # 当前状态、已知限制与 Web 版路线图
 
-更新：2026-12-25
+更新：2026-12-26
 
 ## 1. 当前完成度
 
 ### 已实现并验证
+- **匹配方块构成面板贴图图标 + 匹配体素颜色（2026-12-26）**：`#card-voxel`「巨型结构方块构成」列表中，
+  每行用 Canvas 按 `block-atlas.png` 原版贴图绘制 40×46 等距方块图标（顶/南/东三面，按朝向明暗 + 细描边；移动端 34×39），
+  旁边同时保留匹配体素颜色圆点 + HEX 徽章（`title` 含 `rgb(...)`）；贴图未加载时回退匹配体素颜色纯色立方体；
+  筛选、中英双语、深浅主题、移动端均适配；301 个默认匹配候选全部有原版贴图 tile（`blockTextures.test.ts` 断言）。
 - **Java 26.2 → 16³ 体素化**：`main.py blockstate/batch/model` 全流程可用；全量 14,531 个体素变体 JSON（约 1.2GB）不再保留，
   Web/测试按需由 `tools/gen_web_voxels.py` 生成用到的变体（写入 `web/.cache/voxels`）；`data/voxels/` 仅保留 3 个索引表（77KB）。
 - **体素化转方块**：RGB 最近色匹配 → 基岩 `.mcstructure`（`--structure`）与 Java `.nbt`（`--structure-java`）；

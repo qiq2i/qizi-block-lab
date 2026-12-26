@@ -29,6 +29,7 @@ export const EN: Record<string, string> = {
   // ---------- 工具页：动态提示（单句） ----------
   '体素化 RGB（16³ 原始体素）': 'Voxels RGB (raw 16³ voxels)',
   '匹配方块（Minecraft 贴图）': 'Matched blocks (Minecraft textures)',
+  '匹配体素颜色': 'Matched voxel color',
   '源结构（Minecraft 模型）': 'Source structure (Minecraft models)',
   '输入方块 ID（Java 可带 [属性=值,...]）；体素化与匹配在浏览器 Worker 中完成。':
     'Enter a block ID (Java IDs may include [property=value,...]); voxelization and matching run in a browser Worker.',
@@ -112,8 +113,8 @@ export const EN_TPL: Record<string, string> = {
   ' 等 {0} 种': ' and {0} more',
   '均匀填充回退（无体素模型，整块填充源方块，共 {0} 种）：{1}{2}':
     'Uniform-fill fallback (no voxel model; the whole giant block uses the source block color; {0} type(s)): {1}{2}',
-  '共 {0} 种匹配方块（颜色匹配后的完整方块）；合计 {1} 个巨型方块，尺寸 {2}':
-    '{0} matched block type(s) (full blocks after color matching); {1} giant block(s) in total, size {2}',
+  '共 {0} 种匹配方块（颜色匹配后的完整方块）；合计 {1} 个巨型方块，尺寸 {2}；图标为原版贴图，色点与色值为匹配体素颜色':
+    '{0} matched block type(s) (full blocks after color matching); {1} giant block(s) in total, size {2}; icons use vanilla textures, and the dot + hex are the matched voxel color',
   '当前环境无法初始化 WebGL 三维预览：{0}': 'WebGL 3D preview is unavailable in this environment: {0}',
   '共 {0} 个方块，超过完整渲染上限 {1}；继续使用抽样预览以避免浏览器卡死':
     '{0} blocks exceed the full-render limit of {1}; keeping the sampled preview to avoid freezing the browser',

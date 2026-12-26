@@ -2,7 +2,7 @@
  * 匹配方块 Minecraft 贴图图集（由 `tools/build_web_data.py` 生成）。
  *
  * - `src/data/block_textures.json`：全部方块默认朝向 6 面 tile 索引 + 状态变体差异映射（variantTiles）；
- * - `public/data/block-atlas.png`：32×64 格、每格 16×16 像素的贴图图集（Nearest 采样）。
+ * - `public/data/block-atlas.png`：32×128 格、每格 16×16 像素的贴图图集（Nearest 采样）。
  *
  * tile 顺序与 Three.js BoxGeometry 面一致：`[east(+X), west(-X), up(+Y), down(-Y), south(+Z), north(-Z)]`。
  */
@@ -27,6 +27,13 @@ interface BlockTexturesMeta {
 }
 
 const META = textureMetaJson as unknown as BlockTexturesMeta;
+
+/** 贴图图集布局（供 DOM/Canvas 图标按 tile 索引取原版贴图）。 */
+export const BLOCK_ATLAS_LAYOUT = {
+  cols: META.cols,
+  rows: META.rows,
+  tileSize: META.tileSize,
+} as const;
 
 export interface BlockTextureAtlas {
   texture: THREE.Texture;

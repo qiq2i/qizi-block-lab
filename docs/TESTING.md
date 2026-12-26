@@ -189,3 +189,6 @@ npx vite preview --port 4190  # 或直接 python -m http.server --directory dist
   640×16×480（平放单层，高度 16 格）、约 5.2s、无回退；0 `/api` 请求、0 控制台错误。
 - Python 端 `GiantBlockFactory` 缺变体时也会调用 `tools/gen_web_voxels.generate_requests` 生成到 `web/.cache/voxels`
   （`GIANT_VOXEL_CACHE` 可覆盖），因此 `main.py mcstructure fish1/jxfk_ck1 --save` 与 `tools/verify_save.py` 在无 data/voxels 变体时仍可用。
+- 匹配方块构成面板图标（2026-12-26）：`#matched-body` 每行 Canvas 等距方块图标（原版贴图：非空 4,285 px / 315 色、40×46；移动端 34×39）
+  + 匹配体素颜色圆点/HEX 徽章（`title` 含 rgb）；筛选后仍正常重绘；英文切换后表头/说明/徽章提示为英文；深色主题行分隔线/徽章背景适配；
+  390px 移动端无横向溢出；`blockTextures.test.ts` 增加 301 个默认候选全部具备原版贴图 tile 的断言；无头 Chrome 9 项全过、0 控制台错误。

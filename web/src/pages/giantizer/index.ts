@@ -25,6 +25,7 @@ import {
   buildPreviewData,
   giantizeStructure,
   type GiantizeResult,
+  type MatchedBlockStat,
   type MatchedTextureData,
   type PreviewData,
   type PreviewMode,
@@ -53,7 +54,7 @@ import {
 import { buildBedrockSave } from '../../core/saveBuilder';
 import { blockIdToCanonical, detectEdition, parseStructure, type Edition } from '../../core/adapters';
 import { assetUrl } from '../../core/assets';
-import { getBlockFaceTiles, loadBlockAtlas } from '../../blockTextures';
+import { BLOCK_ATLAS_LAYOUT, getBlockFaceTiles, loadBlockAtlas } from '../../blockTextures';
 import {
   buildSourceModelGeometry,
   loadBlockModels,
@@ -670,8 +671,194 @@ function renderVoxel(state: PipelineState): void {
   byId<HTMLInputElement>('matched-filter').value = '';
   renderMatchedPalette();
   byId('matched-note').textContent =
-    tr`共 ${formatNumber(result.matchedStats.length)} 种匹配方块（颜色匹配后的完整方块）；合计 ${formatNumber(result.occupiedVoxels)} 个巨型方块，尺寸 ${result.giantSize.join('×')}`;
+    tr`共 ${formatNumber(result.matchedStats.length)} 种匹配方块（颜色匹配后的完整方块）；合计 ${formatNumber(result.occupiedVoxels)} 个巨型方块，尺寸 ${result.giantSize.join('×')}；图标为原版贴图，色点与色值为匹配体素颜色`;
   byId('voxel-content').hidden = false;
+}
+
+// ---------------------------------------------------------------------------
+// 匹配方块图标：原版贴图等距方块 + 匹配体素颜色
+// ---------------------------------------------------------------------------
+
+/** 图标逻辑尺寸（CSS 像素）；画布按 2× 像素绘制，保持 Minecraft 像素贴图清晰。 */
+const ICON_SCALE = 2;
+
+interface IconPoint {
+  x: number;
+  y: number;
+}
+
+interface IconFace {
+  tile: number;
+  origin: IconPoint;
+  u: IconPoint;
+  v: IconPoint;
+  /** 贴图明暗遮罩（>0 提亮，<0 压暗）：顶面最亮、左侧次之、右侧最暗 */
+  shade: number;
+  /** 无贴图（回退纯色立方体）时该面的明暗系数 */
+  fallbackShade: number;
+}
+
+let blockAtlasImage: HTMLImageElement | null = null;
+let blockAtlasImagePromise: Promise<HTMLImageElement | null> | null = null;
+
+/** 加载原版贴图图集（供图标 Canvas 采样；失败时图标回退到匹配体素颜色立方体）。 */
+function loadBlockAtlasImage(): Promise<HTMLImageElement | null> {
+  if (blockAtlasImage) {
+    return Promise.resolve(blockAtlasImage);
+  }
+  if (!blockAtlasImagePromise) {
+    blockAtlasImagePromise = new Promise((resolve) => {
+      const image = new Image();
+      image.decoding = 'async';
+      image.onload = () => {
+        blockAtlasImage = image;
+        resolve(image);
+      };
+      image.onerror = () => {
+        blockAtlasImagePromise = null;
+        resolve(null);
+      };
+      image.src = assetUrl('data/block-atlas.png');
+    });
+  }
+  return blockAtlasImagePromise;
+}
+
+function iconRgb(rgb: readonly [number, number, number], factor: number): string {
+  const channel = (value: number): number => Math.max(0, Math.min(255, Math.round(value * factor)));
+  return `rgb(${channel(rgb[0])}, ${channel(rgb[1])}, ${channel(rgb[2])})`;
+}
+
+function rgbHex(rgb: readonly [number, number, number]): string {
+  return `#${rgb
+    .map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+}
+
+/** 把一个 16×16 tile 经仿射变换画到等距立方体面上，并叠加朝向明暗与细描边。 */
+function drawIconFace(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  face: IconFace,
+  quad: readonly IconPoint[],
+  stat: MatchedBlockStat,
+  atlas: HTMLImageElement | null,
+): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(quad[0].x * ICON_SCALE, quad[0].y * ICON_SCALE);
+  for (let index = 1; index < quad.length; index += 1) {
+    ctx.lineTo(quad[index].x * ICON_SCALE, quad[index].y * ICON_SCALE);
+  }
+  ctx.closePath();
+  ctx.clip();
+
+  let textured = false;
+  if (atlas && atlas.naturalWidth > 0) {
+    const { cols, rows } = BLOCK_ATLAS_LAYOUT;
+    const col = face.tile % cols;
+    const row = Math.floor(face.tile / cols);
+    if (col >= 0 && col < cols && row >= 0 && row < rows) {
+      const tileW = atlas.naturalWidth / cols;
+      const tileH = atlas.naturalHeight / rows;
+      const a = (face.u.x * ICON_SCALE) / 16;
+      const b = (face.u.y * ICON_SCALE) / 16;
+      const c = (face.v.x * ICON_SCALE) / 16;
+      const d = (face.v.y * ICON_SCALE) / 16;
+      const e = face.origin.x * ICON_SCALE;
+      const f = face.origin.y * ICON_SCALE;
+      ctx.imageSmoothingEnabled = false;
+      ctx.setTransform(a, b, c, d, e, f);
+      ctx.drawImage(atlas, col * tileW, row * tileH, tileW, tileH, 0, 0, 16, 16);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      textured = true;
+    }
+  }
+  if (!textured) {
+    ctx.fillStyle = iconRgb(stat.rgb, face.fallbackShade);
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  }
+
+  ctx.fillStyle =
+    face.shade >= 0 ? `rgba(255, 255, 255, ${face.shade})` : `rgba(8, 15, 12, ${-face.shade})`;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(quad[0].x * ICON_SCALE, quad[0].y * ICON_SCALE);
+  for (let index = 1; index < quad.length; index += 1) {
+    ctx.lineTo(quad[index].x * ICON_SCALE, quad[index].y * ICON_SCALE);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.26)';
+  ctx.lineWidth = 1.4;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** 在 `<canvas class="block-icon">` 上绘制“原版贴图等距方块 + 匹配体素颜色”图标。 */
+function drawBlockIcon(canvas: HTMLCanvasElement, stat: MatchedBlockStat, atlas: HTMLImageElement | null): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const tiles = getBlockFaceTiles(stat.id);
+  const top: IconPoint = { x: 20, y: 2 };
+  const right: IconPoint = { x: 38, y: 12 };
+  const bottom: IconPoint = { x: 20, y: 22 };
+  const left: IconPoint = { x: 2, y: 12 };
+  const sharedU: IconPoint = { x: right.x - top.x, y: right.y - top.y };
+  const sideHeight = 20;
+
+  const faces: Array<{ face: IconFace; quad: IconPoint[] }> = [
+    {
+      // 南面（+Z）：左前侧
+      face: {
+        tile: tiles[4],
+        origin: left,
+        u: { x: bottom.x - left.x, y: bottom.y - left.y },
+        v: { x: 0, y: sideHeight },
+        shade: -0.08,
+        fallbackShade: 0.88,
+      },
+      quad: [left, bottom, { x: bottom.x, y: bottom.y + sideHeight }, { x: left.x, y: left.y + sideHeight }],
+    },
+    {
+      // 东面（+X）：右前侧
+      face: {
+        tile: tiles[0],
+        origin: bottom,
+        u: { x: right.x - bottom.x, y: right.y - bottom.y },
+        v: { x: 0, y: sideHeight },
+        shade: -0.22,
+        fallbackShade: 0.7,
+      },
+      quad: [bottom, right, { x: right.x, y: right.y + sideHeight }, { x: bottom.x, y: bottom.y + sideHeight }],
+    },
+    {
+      // 顶面（+Y）
+      face: {
+        tile: tiles[2],
+        origin: top,
+        u: sharedU,
+        v: { x: left.x - top.x, y: left.y - top.y },
+        shade: 0.05,
+        fallbackShade: 1.12,
+      },
+      quad: [top, right, bottom, left],
+    },
+  ];
+
+  for (const { face, quad } of faces) {
+    drawIconFace(ctx, canvas.width, canvas.height, face, quad, stat, atlas);
+  }
 }
 
 function renderMatchedPalette(): void {
@@ -689,22 +876,58 @@ function renderMatchedPalette(): void {
     : stats;
   const body = byId('matched-body');
   const fragment = document.createDocumentFragment();
+  const atlas = blockAtlasImage;
+  const colorLabel = t('匹配体素颜色');
   for (const stat of filtered) {
     const row = document.createElement('tr');
+    row.className = 'matched-row';
     const nameCell = document.createElement('td');
-    const swatch = document.createElement('span');
-    swatch.className = 'swatch';
-    swatch.style.backgroundColor = `rgb(${stat.rgb[0]}, ${stat.rgb[1]}, ${stat.rgb[2]})`;
+
+    const block = document.createElement('div');
+    block.className = 'matched-block';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'block-icon';
+    canvas.width = 40 * ICON_SCALE;
+    canvas.height = 46 * ICON_SCALE;
+    canvas.setAttribute('aria-hidden', 'true');
+    drawBlockIcon(canvas, stat, atlas);
+
+    const info = document.createElement('div');
+    info.className = 'matched-info';
+    const title = document.createElement('div');
+    title.className = 'matched-title';
     const name = document.createElement('span');
-    name.className = 'mono';
+    name.className = 'mono block-name';
     name.textContent = stat.javaName;
-    nameCell.append(swatch, name);
+
+    const color = document.createElement('span');
+    color.className = 'matched-color';
+    const r = stat.rgb[0];
+    const g = stat.rgb[1];
+    const b = stat.rgb[2];
+    const hex = rgbHex(stat.rgb);
+    const dot = document.createElement('span');
+    dot.className = 'matched-color-dot';
+    dot.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+    const colorText = document.createElement('span');
+    colorText.className = 'matched-color-hex';
+    colorText.textContent = hex;
+    color.title = `${colorLabel} ${hex} · rgb(${r}, ${g}, ${b})`;
+    color.append(dot, colorText);
+    title.append(name, color);
+    info.append(title);
+
     if (stat.bedrockName !== stat.javaName) {
+      const sub = document.createElement('div');
+      sub.className = 'matched-sub';
       const alias = document.createElement('span');
       alias.className = 'bedrock-alias mono';
       alias.textContent = `→ ${stat.bedrockName}`;
-      nameCell.append(alias);
+      sub.append(alias);
+      info.append(sub);
     }
+    block.append(canvas, info);
+    nameCell.append(block);
     const countCell = document.createElement('td');
     countCell.className = 'num';
     countCell.textContent = formatNumber(stat.count);
@@ -1522,6 +1745,11 @@ activeCleanup = () => {
 };
 
 void loadBlockAtlas().catch(() => undefined);
+void loadBlockAtlasImage().then((image) => {
+  if (image && currentState) {
+    renderMatchedPalette();
+  }
+});
 updateBanStats();
 renderBanChips();
 setInputMode('id');

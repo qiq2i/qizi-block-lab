@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getBlockFaceTiles, getSourceFaceTiles } from '../src/blockTextures';
+import { BAN_BLOCKS, BLOCK_COLORS, FULL_BLOCKS } from '../src/data';
 import textureMeta from '../src/data/block_textures.json';
 
 const TILE_COUNT = textureMeta.tileCount;
@@ -15,6 +16,17 @@ describe('方块贴图映射（源结构状态贴图）', () => {
     expect(new Set(chest).size).toBe(1);
     const unknown = getBlockFaceTiles('not_a_real_block');
     expect(unknown).toEqual([0, 0, 0, 0, 0, 0]);
+
+    // 匹配方块构成表的图标必须全部有原版贴图（301 个默认候选，不能用纯色 tile 兜底）
+    const candidates = Object.keys(BLOCK_COLORS).filter(
+      (id) => FULL_BLOCKS.has(id) && !BAN_BLOCKS.has(id),
+    );
+    expect(candidates.length).toBe(301);
+    const missing = candidates.filter((id) => {
+      const tiles = getBlockFaceTiles(id);
+      return tiles.some((tile) => tile <= 0 || tile >= TILE_COUNT);
+    });
+    expect(missing).toEqual([]);
   });
 
   it('原木 axis 状态映射到不同六面贴图（轴=y 为默认）', () => {
