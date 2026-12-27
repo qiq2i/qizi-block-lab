@@ -9,6 +9,7 @@
 
 **在线站点（GitHub Pages）**：https://qiq2i.github.io/qizi-block-lab/ —— 站点品牌「棋孜方块工坊 Qizi Block Lab」，
 全部在浏览器本地运行、不上传文件；推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建 `web/dist` 并发布。
+**云服务器站点**：主站「棋孜小窝」`http://106.52.14.198/` 下的 `/giantizer/` 子路径（`http://106.52.14.198/giantizer/`；备案完成后启用 `https://qizilab.cn/giantizer/`）。同一份 `web/dist` 同时发布到云服务器与 GitHub Pages，后续更新两边同步。
 
 ## 环境与依赖
 
@@ -59,13 +60,16 @@ py tools/verify_save.py            # 校验 output/saves/fish1
 
 `main.py` 的参数说明也在文件顶部 docstring（`py main.py --help`）。
 
-## 部署（GitHub Pages）
+## 部署（GitHub Pages 与云服务器）
 
-- 仓库：https://github.com/qiq2i/qizi-block-lab （公开）；`web/dist` 不提交（见 `.gitignore`），由 GitHub Actions 现场 `npm ci && npm run build` 生成；
-- 工作流：`.github/workflows/deploy-pages.yml`（push `main` 且改动 `web/**` 或工作流本身、或手动 `workflow_dispatch` → 构建 → `actions/upload-pages-artifact` → `actions/deploy-pages`）；
-- 站点地址：https://qiq2i.github.io/qizi-block-lab/ （`vite` 的 `base: './'` + Hash 路由，天然适配 `/仓库名/` 子路径，无需 404 兜底）；
-- 本地复现：`cd web && npm ci && npm run build`。CI 只构建（`tsc --noEmit && vite build`）不跑 `npm test`：单测依赖本机 Python、`../26.2` 资源包与按需生成的测试体素缓存；
-- 不进仓库的内容：`output/`（约 1.1GB 生成产物，含 691MB 日志）、`web/node_modules`、`web/dist`、`web/.cache`、`.workbuddy/`、`.codebuddy/`、Python 缓存。
+- **GitHub Pages**：仓库 https://github.com/qiq2i/qizi-block-lab （公开）；`web/dist` 不提交（见 `.gitignore`），由 GitHub Actions 现场 `npm ci && npm run build` 生成；工作流 `.github/workflows/deploy-pages.yml`（push `main` 且改动 `web/**` 或工作流本身、或手动 `workflow_dispatch` → 构建 → `actions/upload-pages-artifact` → `actions/deploy-pages`）；站点地址 https://qiq2i.github.io/qizi-block-lab/ （`vite` 的 `base: './'` + Hash 路由，天然适配 `/仓库名/` 子路径，无需 404 兜底）。
+- **云服务器（腾讯云轻量 · 广州）**：主站「棋孜小窝」的独立项目部署在 `/var/www/site`（属主 `webuser`），本工具整份 `web/dist` 部署到 `/var/www/site/giantizer/`，主站卡片“打开工具”指向 `./giantizer/#/tools/giantizer`；备案完成后使用 `https://qizilab.cn/giantizer/`。Nginx 要点：
+  - `/giantizer/` 单独设置 CSP：构建产物 `index.html` 含主题/语言内联初始化脚本，需允许内联 `script-src 'self' 'unsafe-inline'`、`style-src 'self' 'unsafe-inline'`，并允许 `worker-src 'self' blob:`、`img-src` 的 `data: blob:`；
+  - `location ^~ /giantizer/save-template/` 必须绕过全局 `.log` 拒绝规则（基岩/Java 存档模板含 LevelDB WAL `db/000005.log`，被拒会无法生成存档）；
+  - `gzip_types` 加入 `application/octet-stream`，使 `data/block-models.bin`（4.9MB）压缩传输（约 1.1MB）；`/giantizer/assets/` 带哈希长缓存（30 天），页面与数据 `no-cache` 走协商缓存；
+  - 本机一键同步脚本 `../../../云服务器/deploy_sites.sh`（`--nginx` 同时下发并 reload 配置，备份旧配置）；本机配置副本 `../../../云服务器/qizixiaowo.nginx.conf`。主站与工具两个项目分开维护，部署时不要相互覆盖。
+- **本地复现**：`cd web && npm ci && npm run build`。CI 只构建（`tsc --noEmit && vite build`）不跑 `npm test`：单测依赖本机 Python、`../26.2` 资源包与按需生成的测试体素缓存；
+- **不进仓库的内容**：`output/`（约 1.1GB 生成产物，含 691MB 日志）、`web/node_modules`、`web/dist`、`web/.cache`、`.workbuddy/`、`.codebuddy/`、Python 缓存。
 
 ## 目录结构
 

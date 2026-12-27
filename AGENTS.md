@@ -24,6 +24,8 @@ Java 结构 `.nbt` 与世界区块均为 **Java 26.3 格式**（DataVersion 5023
 **已部署（2026-12-25）**：GitHub 公开仓库 `qiq2i/qizi-block-lab`（`main`）→ GitHub Pages
 **https://qiq2i.github.io/qizi-block-lab/**；`.github/workflows/deploy-pages.yml` 在 push `web/**` 时用 Node 22 `npm ci && npm run build` 构建 `web/dist` 并 `deploy-pages`（CI 不跑 `npm test`：测试依赖本机 Python 与 `../26.2`）。本机推送：`git -c http.proxy=http://127.0.0.1:7897 push`（GCM 凭据已用 `git credential-manager github login --browser` 刷新；默认 env 代理 51468 连不上 github.com；WorkBuddy GitHub 连接器只能读、不能建仓）。
 
+**云服务器同步部署（2026-12-27）**：主站「棋孜小窝」（`D:/Game/Minecraft/棋孜小窝`，独立本地 git 仓库）部署在腾讯云轻量广州 `106.52.14.198` `/var/www/site`（属主 `webuser`，Nginx `qizixiaowo.conf` 80 `default_server`、`server_name _`，备案通过后切 `qizilab.cn`）；本工具整份 `web/dist` 部署到 `/var/www/site/giantizer/`，主站“打开工具”改为 `./giantizer/#/tools/giantizer`（不再跳 GitHub Pages）。Nginx 要点：`/giantizer/` 独立 CSP（`script-src`/`style-src` 允许 `'unsafe-inline'`，`worker-src 'self' blob:`，`img-src` 加 `blob:`）；`location ^~ /giantizer/save-template/` 绕过全局 `.log` 拒绝规则（LevelDB 模板 `db/000005.log` 必需）；`gzip_types` 加 `application/octet-stream`（block-models.bin 4.9MB→约 1.1MB）；`/giantizer/assets/` 30 天缓存，页面/数据 `expires -1`。本机配置副本 `../../../云服务器/qizixiaowo.nginx.conf`；一键同步脚本 `../../../云服务器/deploy_sites.sh`（`--nginx` 时备份并下发配置+reload）；ssh 密钥 `../../../云服务器/qiq2i.pem`。qqbot-min、`.env`、3000 端口不动。
+
 **多页站点与纯静态部署（2026-12-25）**：`web/index.html` 为站点壳「棋孜方块工坊 Qizi Block Lab」（语言默认中文 / English：`src/site/{i18n,en}.ts` + 各页 `*.en.html`，`localStorage blocklab-lang`；首页规划中工具卡片已注释隐藏），Hash 路由 `#/` 首页、`#/tools/giantizer`（巨大化工具页，`pages/giantizer/`，keepAlive 保留状态）、`#/help` 帮助、其余 404；
 按页懒加载（工具页 1.62MB 独立分包，首页不加载 Three.js），支持浅色/深色主题；处理中可取消；**运行时不依赖 `/api/*` 或 Python 中间件**。
 
