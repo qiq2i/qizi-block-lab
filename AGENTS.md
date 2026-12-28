@@ -2,6 +2,8 @@
 
 本文件是项目的"交接说明书"。先读这里，再按需读 `docs/STATUS.md` → `docs/IR_SPEC.md` → `docs/ARCHITECTURE.md`。
 
+**README 双语约定**：根目录 `README.md` 为英文（GitHub 默认显示），`README.zh-CN.md` 为中文；修改 README 时必须两份同步更新，并保留顶部 `English | 简体中文` 切换链接。
+
 ## 0. 一句话现状
 
 Python 参考实现已完成：Java 26.2 方块体素化、体素→方块结构输出（基岩 `.mcstructure` + Java `.nbt`）、
