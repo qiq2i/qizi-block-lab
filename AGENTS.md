@@ -4,6 +4,8 @@
 
 **README 双语约定**：根目录 `README.md` 为英文（GitHub 默认显示），`README.zh-CN.md` 为中文；修改 README 时必须两份同步更新，并保留顶部 `English | 简体中文` 切换链接。
 
+**项目整体总结**：`docs/PROJECT_SUMMARY.md`（2027-01-02 复核：定位/功能全景/架构/部署/验证/限制/路线图，快速了解全貌先读它）。
+
 ## 0. 一句话现状
 
 Python 参考实现已完成：Java 26.2 方块体素化、体素→方块结构输出（基岩 `.mcstructure` + Java `.nbt`）、

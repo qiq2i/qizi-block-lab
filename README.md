@@ -104,6 +104,7 @@ CLI argument descriptions are also in the module docstring (`& $py main.py --hel
 
 ## Documentation index
 
+- **`docs/PROJECT_SUMMARY.md`** — holistic project summary: positioning, feature overview, architecture, deployment, verification status, known limitations, and roadmap (Chinese; best quick overview).
 - **`AGENTS.md`** — context, rules, verified facts, and TODOs for AI assistants (WorkBuddy, etc.) taking over this project (**read this first**; written in Chinese).
 - `docs/ARCHITECTURE.md` — module responsibilities, the three pipelines, file formats, and pitfalls (Chinese).
 - `docs/IR_SPEC.md` — canonical IR naming rules and Java/Bedrock adapter rules (Java-centric; Chinese).

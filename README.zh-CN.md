@@ -106,6 +106,7 @@ $py = 'D:/Program/python/3.13.2/python'
 
 ## 文档索引
 
+- **`docs/PROJECT_SUMMARY.md`** —— 项目整体总结：定位、功能全景、架构、部署、验证现状、已知限制与路线图（想快速了解全貌先读这个）。
 - **`AGENTS.md`** —— 给接手本项目的 AI 助手（WorkBuddy 等）的上下文、规则、已验证事实与待办（**先读这个**，中文）。
 - `docs/ARCHITECTURE.md` —— 模块职责、三条业务流水线、文件格式与踩过的坑。
 - `docs/IR_SPEC.md` —— 统一 IR 命名规范与 Java/基岩适配规则（以 Java 版为主）。
